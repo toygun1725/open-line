@@ -7,7 +7,7 @@ RomiToy Games’in iPhone için geliştirdiği, Türkçe ve İngilizce oynanan g
 | Masa 7 / Table 7 | Yanlış numaraya yazan Atacan’a ilk buluşmasında yardım eder. | Ücretsiz. Üç perde, iki ödüllü reklam geçişi ve üç final. |
 | Kuzey Sırtı / North Ridge | Tipide mahsur kalan Emre’ye uydu hattından ulaşır ve kayıp araştırmacı Defne’nin izini sürer. | Tek seferlik Tam Erişim. Üç final. |
 
-Tam Erişim, kilitli hikâyeleri açar ve reklamları kaldırır. Ücretsiz oyuncu, son mesajı ulaştıktan sonra ödüllü reklamla yeni tur başlatabilir. Geçmiş kararlar tur boyunca saklanır.
+Tam Erişim, kilitli hikâyeleri açar, reklamları kaldırır ve aktif beklemeleri istenirse sıradaki mesaja kadar geçmeyi sağlar. Ücretsiz oyuncu, son mesajı ulaştıktan sonra ödüllü reklamla yeni tur başlatabilir. Geçmiş kararlar tur boyunca saklanır.
 
 ## Bilgisayarda başlama
 
@@ -32,6 +32,7 @@ Chrome ve Node tarafından erişilebilen `playwright` paketi varsa `node scripts
 | Sohbeti başlatma, seçim işleme, zaman çizelgesi, kayıt | [LineDirectory](OpenLine/Engine/LineDirectory.swift), [StoryEngine](OpenLine/Engine/StoryEngine.swift), [SaveStore](OpenLine/Engine/SaveStore.swift) |
 | Menü, sohbet, cevaplar ve ayarlar | [SwiftUI ekranları](OpenLine/Views) ve [tema](OpenLine/Theme/AppTheme.swift) |
 | Bildirim ve Dynamic Island | [Bildirim planlayıcı](OpenLine/Engine/NotificationCoordinator.swift), [etkinlik yöneticisi](OpenLine/Engine/LiveActivityManager.swift), [ortak veri modeli](Shared/OpenLineActivityAttributes.swift), [widget görünümü](OpenLineWidgets/OpenLineLiveActivity.swift) |
+| Tematik sesler, ortam ambiyansı ve CoreHaptics | [SoundEngine](OpenLine/Audio/SoundEngine.swift), [HapticEngine](OpenLine/Audio/HapticEngine.swift) ve [ücretsiz CC0 ses kaynakları](assets/free/LICENSES.md) |
 | Satın alma, geri yükleme ve ödüllü reklam | [MonetizationManager](OpenLine/Engine/MonetizationManager.swift) ve [satın alma ekranları](OpenLine/Views/MonetizationViews.swift) |
 | Tarayıcı karşılığı | [Önizleme kaynakları](scripts). Senaryo verileri iOS ile ortaktır. Tarayıcı motoru `preview_story.js`, arayüzü `preview_ui.js`, inceleme sahneleri `screen_review.js` içindedir. |
 
