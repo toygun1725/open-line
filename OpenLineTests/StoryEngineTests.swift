@@ -71,7 +71,7 @@ final class StoryEngineTests: XCTestCase {
 
     private func seedEnding(_ root: URL, at date: Date) -> UUID {
         let text = LocalizedText(tr: "Son", en: "End")
-        let event = ScheduledEvent(id: UUID(), nodeID: "ending_second_date", act: 3, fireDate: date,
+        let event = ScheduledEvent(id: UUID(), nodeID: "act3_thursday_coffee", act: 3, fireDate: date,
             kind: .ending(endingId: "second_date", title: text, summary: text), stateSnapshot: [:], chosenOptionIndex: nil)
         let saved = PersistedSaveState(activeStoryID: "masa_7", storyVersion: "4.0.0", timeline: [event], variables: [:],
             language: .tr, fontStyle: .editorial, isFastModeUnlocked: true, isFastModeEnabled: true,
