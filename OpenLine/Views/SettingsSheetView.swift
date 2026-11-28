@@ -2,9 +2,12 @@ import SwiftUI
 
 struct SettingsSheetView: View {
     @Bindable var profile: PlayerProfile
+    var activeLineTitle: String? = nil
     var onOpenPaywall: () -> Void = {}
+    var onResetActiveLine: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var confirmReset = false
     private let surface = Color(red: 0.09, green: 0.15, blue: 0.18)
     private let row = Color(red: 0.15, green: 0.22, blue: 0.26)
     private let warmGold = Color(red: 0.91, green: 0.76, blue: 0.65)
@@ -82,6 +85,18 @@ struct SettingsSheetView: View {
                         }
                     }
                 }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
+                if let onResetActiveLine {
+                    Section {
+                        Button(role: .destructive) {
+                            confirmReset = true
+                        } label: {
+                            Label(
+                                tr ? "Aktif Hattı Sıfırla" : "Reset Current Line",
+                                systemImage: "arrow.counterclockwise"
+                            )
+                        }
+                    }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
+                }
                 Section {
                     LabeledContent(tr ? "Sürüm" : "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1")
                 }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
@@ -102,5 +117,22 @@ struct SettingsSheetView: View {
         .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .confirmationDialog(
+            tr ? "Hattı sıfırla?" : "Reset line?",
+            isPresented: $confirmReset,
+            titleVisibility: .visible
+        ) {
+            Button(tr ? "Baştan Başla" : "Reset Line", role: .destructive) {
+                onResetActiveLine?()
+                dismiss()
+            }
+            Button(tr ? "Vazgeç" : "Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                tr
+                    ? "\(activeLineTitle ?? "Seçili hat") için mevcut sohbet temizlenecek. Açtığın finaller korunur."
+                    : "The current conversation for \(activeLineTitle ?? "this line") will restart. Unlocked endings stay saved."
+            )
+        }
     }
 }

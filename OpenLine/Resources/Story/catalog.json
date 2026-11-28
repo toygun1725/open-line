@@ -1,6 +1,6 @@
 {
   "appTitle": {
-    "tr": "Açık Hat",
+    "tr": "Open Line",
     "en": "Open Line"
   },
   "defaultStoryId": "masa_7",
@@ -13,8 +13,14 @@
     {
       "id": "masa_7",
       "folder": "masa_7",
-      "invitation": {"tr": "Mert, lütfen bak. Simay menüye bakarken yazıyorum. Az önce garsona ne dediğimi bilmek istemezsin.", "en": "Sam, please pick up. Chloe’s reading the menu. You don’t want to know what I just said to the waiter."},
-      "synopsis": {"tr": "Atacan ilk buluşmasında arkadaşından yardım istediğini sanıyor. Numarayı yanlış çevirmiş. Şimdi masanın altında yazdığı kişi sensin.", "en": "Leo meant to text a friend during his first date. He got one digit wrong. Now you’re the person he’s texting under the table."},
+      "invitation": {
+        "tr": "Mert ben geldim. Simay’a kahve içelim dedim ya. O sadece kahve söylerse karşısında köfte yenir mi sence?",
+        "en": "Sam, I’m here. Remember I asked Chloe out for coffee? If she only gets coffee, can I order meatballs right across from her?"
+      },
+      "synopsis": {
+        "tr": "Atacan, Simay’ı kahveye çağırmış ama kendisi aç. Simay gelmeden arkadaşı Mert’e danışayım derken yanlış numaradan sana yazıyor.",
+        "en": "Leo invited Chloe out for coffee on an empty stomach. Trying to text his friend Sam before she arrives, he gets one digit wrong—and reaches you."
+      },
       "isFree": true,
       "theme": "warm_rose",
       "title": {
@@ -45,14 +51,14 @@
       },
       "stageLabels": [
         { "tr": "Masa 7", "en": "Table 7" },
-        { "tr": "Yemek", "en": "Dinner" },
+        { "tr": "Kahve", "en": "Coffee" },
         { "tr": "Pub", "en": "Pub" },
-        { "tr": "Dönüş", "en": "Drop-off" }
+        { "tr": "Dönüş", "en": "Walk Home" }
       ],
       "startSimMinutes": 735,
       "endings": {
         "second_date": {
-          "badge": { "tr": "YARIN KAÇTA GÖRÜŞÜYORUZ?", "en": "WHAT TIME TOMORROW?" },
+          "badge": { "tr": "PERŞEMBE İŞ ÇIKIŞI KAHVE?", "en": "COFFEE THURSDAY?" },
           "isNegative": false
         },
         "just_friends": {

@@ -73,7 +73,7 @@ final class StoryEngineTests: XCTestCase {
         let text = LocalizedText(tr: "Son", en: "End")
         let event = ScheduledEvent(id: UUID(), nodeID: "ending_second_date", act: 3, fireDate: date,
             kind: .ending(endingId: "second_date", title: text, summary: text), stateSnapshot: [:], chosenOptionIndex: nil)
-        let saved = PersistedSaveState(activeStoryID: "masa_7", timeline: [event], variables: [:],
+        let saved = PersistedSaveState(activeStoryID: "masa_7", storyVersion: "4.0.0", timeline: [event], variables: [:],
             language: .tr, fontStyle: .editorial, isFastModeUnlocked: true, isFastModeEnabled: true,
             isMuted: false, unlockedEndings: ["just_friends"], sessionID: "original")
         SaveStore(directoryURL: root).save(saved, storyID: "masa_7")
@@ -129,7 +129,35 @@ final class StoryEngineTests: XCTestCase {
             if case .delayStart(_, let start, let end) = event.kind { return end.timeIntervalSince(start) }
             return nil
         }.first)
-        XCTAssertEqual(wait, 240)
+        XCTAssertEqual(wait, 1800)
+    }
+
+    func testStoryVersionUpgradeResetsStaleTimelinePreservingUnlockedEndings() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let staleEvent = ScheduledEvent(
+            id: UUID(), nodeID: "act1_opening", act: 1, fireDate: Date(),
+            kind: .message(text: LocalizedText(tr: "Eski mesaj", en: "Old message"), glitchLevel: 0, haptic: nil, integritySnapshot: 70),
+            stateSnapshot: [:], chosenOptionIndex: nil
+        )
+        let oldSave = PersistedSaveState(
+            activeStoryID: "masa_7", storyVersion: nil, timeline: [staleEvent], variables: [:],
+            language: .tr, fontStyle: .editorial, isFastModeUnlocked: false, isFastModeEnabled: false,
+            isMuted: false, unlockedEndings: ["just_friends"], sessionID: "legacy-session"
+        )
+        SaveStore(directoryURL: root).save(oldSave, storyID: "masa_7")
+
+        let hub = try directory(root)
+        let table = hub.lines[0]
+        XCTAssertFalse(table.hasStarted)
+        XCTAssertTrue(table.timeline.isEmpty)
+        XCTAssertEqual(table.unlockedEndings, ["just_friends"])
+
+        table.connect()
+        XCTAssertTrue(table.hasStarted)
+        table.resetLine()
+        XCTAssertFalse(table.hasStarted)
+        XCTAssertEqual(table.unlockedEndings, ["just_friends"])
     }
 
     func testSkipActiveWaitRequiresAllAccessAndAdvancesOnlyCurrentWait() throws {

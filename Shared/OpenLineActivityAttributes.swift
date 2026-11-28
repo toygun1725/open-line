@@ -36,7 +36,7 @@ public struct OpenLineActivityAttributes: ActivityAttributes {
             iconName: String,
             integrityPercent: Int,
             themeID: String = "ice_blue",
-            brandTitle: String = "Açık Hat",
+            brandTitle: String = "Open Line",
             metricLabel: String = "Isı",
             senderName: String = "",
             signalCode: String = "",

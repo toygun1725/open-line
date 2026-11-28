@@ -26,7 +26,7 @@ function reviewScreens() {
   let draft = null;
   const drafts = new Map();
   let language = route()[1] === "en" ? "en" : "tr";
-  document.title = "Açık Hat · Ekran inceleme";
+  document.title = "Open Line · Ekran inceleme";
   document.body.insertAdjacentHTML("beforeend", `
     <header class="review-head"><h1>Ekran inceleme</h1><label>Önizleme dili <select id="reviewLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label></header>
     <nav class="review-nav" aria-label="Oyun ekranları"><h2>Ekranlar</h2><select id="reviewScenes" aria-label="Ekran seç"></select><div class="scene-list" id="sceneList"></div></nav>
@@ -245,7 +245,7 @@ function reviewScreens() {
     reviewHost.onRestore((restored) => { notes = restored; listNotes(); });
   }
   $("exportNotes").onclick = async () => {
-    const rows = ["# Açık Hat · Ekran revizyonları"];
+    const rows = ["# Open Line · Ekran revizyonları"];
     for (const [, id, name] of scenes) {
       const group = notes.filter((n) => n.scene === id);
       if (!group.length) continue;

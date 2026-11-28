@@ -47,6 +47,7 @@ struct ScheduledEvent: Codable, Identifiable, Hashable {
 
 struct PersistedSaveState: Codable {
     var activeStoryID: String?
+    var storyVersion: String? = nil
     var timeline: [ScheduledEvent]
     var variables: [String: StoryValue]
     var language: AppLanguage

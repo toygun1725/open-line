@@ -60,7 +60,7 @@ function flattenItems(items, vars) {
 function newRun(id, now, endings = [], tableRead = false) {
   const manifest = BUNDLE.stories[id].manifest;
   const vars = Object.fromEntries(Object.entries(manifest.variables).map(([k, v]) => [k, v.default]));
-  const run = { id, session: crypto.randomUUID(), vars, events: [], endings: [...endings], lastRead: -1 };
+  const run = { id, version: manifest.version, session: crypto.randomUUID(), vars, events: [], endings: [...endings], lastRead: -1 };
   if (tableRead) run.tableRead = true;
   enqueue(run, manifest.startNodeId, now);
   return run;

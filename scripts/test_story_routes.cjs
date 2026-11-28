@@ -23,7 +23,7 @@ vm.runInContext(readFileSync(path.join(__dirname, "preview_story.js"), "utf8"), 
 for (const entry of catalog.stories) {
   test(entry.id + " reaches every ending with real waits", () => {
     const endings = new Set();
-    const secondDates = new Set();
+    const visited = new Set();
     function visit(run) {
       const event = run.events.at(-1);
       if (event.kind === "ending") {
@@ -32,23 +32,25 @@ for (const entry of catalog.stories) {
           const gates = run.events.filter((e) => e.kind === "gate");
           assert.equal(gates.length, 2);
           const confession = run.events.findIndex((e) =>
-            e.kind === "choice" && e.options.some((option) => option.id === "opt_confess_open_line"));
-          assert.ok(confession >= 0 && confession < run.events.indexOf(gates[1]));
+            e.kind === "choice" && e.options.some((option) => option.id === "opt_how_is_it"));
+          const friendsSlip = run.events.findIndex((e) =>
+            e.kind === "message" && e.text.tr.includes("Ne çabuk cevap verdin"));
+          assert.ok(confession >= 0 && confession < run.events.indexOf(gates[0]));
+          assert.ok(friendsSlip > run.events.indexOf(gates[0]) && friendsSlip < run.events.indexOf(gates[1]));
           assert.equal(event.endingId === "dont_call", run.vars.pressed_again);
           if (run.vars.pressed_again) {
             const refusal = run.events.find(e => e.kind === "message" &&
               e.text.tr.includes("bi daha böyle buluşmak istemiyorum"));
             assert.ok(refusal && refusal.at < event.at);
-            assert.ok(run.vars.vibe_percent < 35);
+            assert.ok(run.vars.vibe_percent < 45);
             const trip = run.events.filter(e => e.kind === "delay").at(-1);
             assert.ok(refusal.at <= trip.at && trip.until <= event.at);
-            assert.equal(trip.until - trip.at, 25 * 60 * 1000);
+            assert.equal(trip.until - trip.at, 40 * 60 * 1000);
           }
         }
         const waits = run.events.filter((e) => e.kind === "delay");
         const seconds = waits.reduce((sum, e) => sum + (e.until - e.at) / 1000, 0);
         assert.ok(seconds >= 36000 && seconds <= 120000);
-        if (event.endingId === "second_date") secondDates.add(run.vars.walked_home);
         return;
       }
       if (event.kind === "gate") {
@@ -57,14 +59,21 @@ for (const entry of catalog.stories) {
         return;
       }
       assert.equal(event.kind, "choice");
+      const waitSec = run.events.filter((e) => e.kind === "delay").reduce((sum, e) => sum + (e.until - e.at) / 1000, 0);
+      const gateMarks = run.events.filter((e) => e.kind === "gate").map((g) => g.completedAct).join(",");
+      const seenLunch = run.events.some((e) => e.kind === "choice" && e.options.some((o) => o.id === "opt_how_is_it"));
+      const seenSlip = run.events.some((e) => e.kind === "message" && e.text.tr.includes("Ne çabuk cevap verdin"));
+      const stateSig = event.options.map((o) => o.id).join(",") + "|" + JSON.stringify(run.vars) + "|" + waitSec + "|" + gateMarks + "|" + seenLunch + "|" + seenSlip;
+      if (visited.has(stateSig)) return;
+      visited.add(stateSig);
       for (const i of [0, 1]) {
         const branch = { ...run, vars: { ...run.vars }, events: [...run.events.slice(0, -1), { ...event }] };
         const choiceIndex = branch.events.length - 1;
         assert.ok(engine.answer(branch, choiceIndex, i, event.at));
         const optionID = event.options[i].id;
-        if (optionID === "walk_press") {
-          assert.ok(branch.vars.vibe_percent <= run.vars.vibe_percent && branch.vars.vibe_percent < 55);
-        } else if (optionID === "walk_apologize") {
+        if (optionID === "opt_press_again") {
+          assert.ok(branch.vars.vibe_percent < run.vars.vibe_percent && branch.vars.pressed_space);
+        } else if (optionID === "opt_apologize_space") {
           assert.ok(branch.vars.vibe_percent > run.vars.vibe_percent && !branch.vars.pressed_again);
         }
         assert.equal(engine.answer(branch, choiceIndex, 1 - i, event.at), false);
@@ -73,6 +82,5 @@ for (const entry of catalog.stories) {
     }
     visit(engine.newRun(entry.id, 0));
     assert.deepEqual(endings, new Set(Object.keys(entry.endings)));
-    if (entry.id === "masa_7") assert.deepEqual(secondDates, new Set([true, false]));
   });
 }

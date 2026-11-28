@@ -57,12 +57,22 @@ final class StoryEngine {
         self.activities = activities
         self.ticking = ticking
         if let saved = store.load(storyID: entry.id) {
-            timeline = saved.timeline
-            variables = saved.variables
             unlockedEndings = saved.unlockedEndings
-            sessionID = saved.sessionID
-            lastReadMessageIndex = saved.lastReadMessageIndex
-            migrateLegacyTimeline(wasFast: saved.isFastModeEnabled)
+            let matchesVersion = saved.storyVersion == story.manifest.version
+            let nodesValid = saved.timeline.allSatisfy { story.nodes[$0.nodeID] != nil }
+            if matchesVersion && nodesValid {
+                timeline = saved.timeline
+                variables = saved.variables
+                sessionID = saved.sessionID
+                lastReadMessageIndex = saved.lastReadMessageIndex
+                migrateLegacyTimeline(wasFast: saved.isFastModeEnabled)
+            } else {
+                // Upgraded story script: drop incompatible timeline while keeping unlocked endings.
+                let staleSession = saved.sessionID
+                Task { await activities?.end(sessionID: staleSession) }
+                variables = story.manifest.variables.mapValues(\.default)
+                persist()
+            }
         }
         if hasStarted { syncClock() }
     }
@@ -107,6 +117,19 @@ final class StoryEngine {
         guard activeStory.isFree || isAllAccessUnlocked else { return }
         guard !hasStarted else { syncClock(now: now); return }
         beginRun(now: now)
+    }
+
+    func resetLine() {
+        revealTask?.cancel()
+        let oldSession = sessionID
+        sessionID = UUID().uuidString
+        timeline = []
+        lastReadMessageIndex = nil
+        variables = story.manifest.variables.mapValues(\.default)
+        adFailed = false
+        persist()
+        onScheduleChange?()
+        Task { await activities?.end(sessionID: oldSession) }
     }
 
     private func beginRun(now: Date) {
@@ -615,6 +638,7 @@ final class StoryEngine {
     private func persist() {
         let state = PersistedSaveState(
             activeStoryID: activeStory.id,
+            storyVersion: story.manifest.version,
             timeline: timeline,
             variables: variables,
             language: language,

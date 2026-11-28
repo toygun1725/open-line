@@ -2,29 +2,22 @@
   "act": 2,
   "nodes": [
     {
-      "id": "act2_pub_entry",
+      "id": "act2_good_news",
       "act": 2,
       "items": [
         {
           "type": "system",
-          "severity": "warning",
+          "severity": "info",
           "text": {
-            "tr": "akşam · pub · bora masaya geldi",
-            "en": "evening · pub · Julian walked over"
+            "tr": "akşam · pub · simay masadan kalkınca",
+            "en": "evening · pub · while chloe stepped away"
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Tahmin ettiğim gibi Bora bizi gördüğü an elinde içkiyle yanımıza geldi. Az önce Simay'ın yeni kurduğu bağımsız tasarım atölyesine 'hobi projesi' deyip güldü!",
-            "en": "Called it—Julian walked straight to our booth with his drink. Just laughed and called Chloe's independent design studio a 'weekend hobby project'!"
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Simay parmağıyla masaya iki kere vurdu. Bunu tanıyorum. Araya mı gireyim, yoksa sözü ona mı bırakayım?",
-            "en": "Chloe tapped the table twice. I know that look. Should I step in or give her the floor?"
+            "tr": "Bu arada bugün ilk defa iyi gidiyo diye yazdım sana. Bi şey sormuycam.",
+            "en": "Just texting to say it's going well—for once I'm not even panicking."
           }
         }
       ],
@@ -33,148 +26,89 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_back_simay",
+            "id": "opt_glad_to_hear",
             "label": {
-              "tr": "Kazandığı projeyi hatırlat",
-              "en": "Mention the project she won"
+              "tr": "Bunu duymak iyi geldi dostum.",
+              "en": "Really glad to hear that, buddy."
             },
             "effects": [
-              {
-                "var": "backed_simay",
-                "op": "set",
-                "value": true
-              },
-              {
-                "var": "vibe_percent",
-                "op": "add",
-                "value": 6
-              }
+              { "var": "vibe_percent", "op": "add", "value": 2 }
             ],
-            "target": "act2_back_simay"
+            "target": "act2_band_warmup_wait"
           },
           {
-            "id": "opt_quiet_nod",
+            "id": "opt_how_are_fries",
             "label": {
-              "tr": "‘Sen anlatmak ister misin?’ diye sor",
-              "en": "Ask if she wants to tell him herself"
+              "tr": "Patates nasıl, bari onu söyle.",
+              "en": "Okay but how are the fries?"
             },
-            "effects": [
-              {
-                "var": "vibe_percent",
-                "op": "add",
-                "value": 5
-              }
-            ],
-            "target": "act2_quiet_nod"
+            "target": "act2_band_warmup_wait"
           }
         ]
       }
     },
     {
-      "id": "act2_back_simay",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "'Asıl sizin ajansın alamadığı belediye restorasyonunu Simay tek başına kaptı, zaten biz de baş başayız' dedim—Bora kıpkırmızı olup bara döndü!!",
-            "en": "'Wait, didn't Chloe win the heritage bid your whole agency lost? Anyway, we're in the middle of catching up'—he turned red and marched back to the bar!!"
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Simay masanın üstünden koluma dokundu: 'Çok hoştu yaptığın.' İlk içkiler geldi, şimdi bayağı sohbete dalacağız. Yarım saat bir saate yazarım!",
-            "en": "Chloe tapped my arm smiling: 'Thanks for that.' First round just landed—talk in an hour or so!"
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act2_first_round_delay" }
-    },
-    {
-      "id": "act2_quiet_nod",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "'Sen anlatmak ister misin?' dedim. Simay bardağını bıraktı. 'Hobi dediğin işin açılışına pazartesi beklerim Bora.' Adamın yüzünü görmen lazımdı.",
-            "en": "I asked if she wanted to tell him. Chloe put down her glass. ‘Come to the opening on Monday, Julian. You can see my hobby for yourself.’ His face."
-          }
-        }
-      ],
-      "transition": {
-        "type": "next",
-        "target": "act2_first_round_delay"
-      }
-    },
-    {
-      "id": "act2_first_round_delay",
+      "id": "act2_band_warmup_wait",
       "act": 2,
       "items": [
         {
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "pub · ilk içkiler & sohbet",
-            "en": "pub · drinks & getting to know each other"
+            "tr": "pub · sahne kuruluyor",
+            "en": "pub · band setting up"
           }
         }
       ],
       "transition": {
         "type": "delay",
-        "seconds": 3300,
-        "target": "act2_truth_drinks",
+        "seconds": 3600,
+        "target": "act2_music_starts",
         "liveActivity": {
-          "phase": "pub_drinks_one",
+          "phase": "pub_band_warmup",
           "currentStage": 3,
           "totalStages": 4,
           "stages": [
-            {
-              "tr": "Masa 7",
-              "en": "Table 7"
-            },
-            {
-              "tr": "Yemek",
-              "en": "Dinner"
-            },
-            {
-              "tr": "Pub",
-              "en": "Pub"
-            },
-            {
-              "tr": "Dönüş",
-              "en": "Drop-off"
-            }
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
           ],
           "shortTitle": {
-            "tr": "Pub'da sohbet",
-            "en": "Drinks at the pub"
+            "tr": "Pub’da akşam",
+            "en": "Evening at the pub"
           },
           "statusBody": {
-            "tr": "Atacan ile Simay pub'da sohbetteler",
-            "en": "Leo & Chloe talking over drinks"
+            "tr": "Atacan ile Simay pub’da sohbetteler",
+            "en": "Leo & Chloe talking at the pub"
           },
-          "icon": "cup.and.saucer.fill"
+          "icon": "music.note"
         }
       }
     },
     {
-      "id": "act2_truth_drinks",
+      "id": "act2_music_starts",
       "act": 2,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Birer bira içince bayağı açıldık. Simay 'İşten güçten hiç batırdığın komik bir anını anlatmadın, var mı öyle bir facia?' dedi.",
-            "en": "Loosened up over drinks. Chloe asked 'Okay, what's a funny work disaster you totally bombed? Don't tell me you don't have one.'"
+            "tr": "Grup çalmaya başladı. Simay bi şey dedi, duymadım.",
+            "en": "Band just started playing. Chloe said something—couldn't catch a word."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Maketleri yağmurda çamura düşürdüğüm günü anlatabilirim. Ya da çantada o yamuk maketin fotoğrafı var. Göstersem mi?",
-            "en": "I could tell her about dropping my models in the mud. Or I’ve got a photo of the crooked one. Should I show her?"
+            "tr": "Bi daha söyledi. Yine duymadım. Ben de gülümsedim.",
+            "en": "She repeated it. Still couldn't hear. So I just smiled and nodded."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Sana soruyorum” dedi.",
+            "en": "Then she went, 'I'm asking you.'"
           }
         }
       ],
@@ -183,589 +117,350 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_admit_flop",
+            "id": "opt_ask_what_she_said",
             "label": {
-              "tr": "Çamurlu rezil günü dürüstçe anlat",
-              "en": "Tell the embarrassing mud puddle story"
+              "tr": "Duymadım de. Ne sordun diye sor.",
+              "en": "Admit you missed it and ask again."
             },
             "effects": [
-              {
-                "var": "shared_embarrassment",
-                "op": "set",
-                "value": true
-              },
-              {
-                "var": "vibe_percent",
-                "op": "add",
-                "value": 6
-              }
+              { "var": "vibe_percent", "op": "add", "value": -4 }
             ],
-            "target": "act2_admit_flop"
+            "target": "act2_ask_again"
           },
           {
-            "id": "opt_brag_safe",
+            "id": "opt_move_closer",
             "label": {
-              "tr": "Yamuk maketin fotoğrafını göster",
-              "en": "Show her the crooked model"
+              "tr": "Yanındaki sandalye boş mu? Oraya geçsene.",
+              "en": "Seat next to her free? Move closer."
             },
             "effects": [
-              {
-                "var": "vibe_percent",
-                "op": "add",
-                "value": 4
-              }
+              { "var": "sat_closer", "op": "set", "value": true },
+              { "var": "vibe_percent", "op": "add", "value": 4 }
             ],
-            "target": "act2_brag_safe"
+            "target": "act2_move_closer"
           }
         ]
       }
     },
     {
-      "id": "act2_admit_flop",
+      "id": "act2_ask_again",
       "act": 2,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Gözlerinden yaş gelene kadar güldü ya!! 'Kendinle dalga geçebilmen çok iyi' dedi. İkinci tura geçiyoruz, yarım saat bir saate yazarım.",
-            "en": "She laughed till she teared up!! 'Okay, I love that you don't take yourself too seriously.' Ordering round two—text later!"
+            "tr": "Sordum. “İçecek bi şey ister misin?” demiş.",
+            "en": "Asked her. Turns out she'd said, 'Do you want another drink?'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Kız sipariş vericek, ben karşısında sırıtıyorum.",
+            "en": "Girl's trying to order drinks and I'm just grinning at her across the table."
           }
         }
       ],
-      "transition": { "type": "next", "target": "act2_second_round_delay" }
+      "transition": { "type": "next", "target": "act2_set_wait" }
     },
     {
-      "id": "act2_brag_safe",
+      "id": "act2_move_closer",
       "act": 2,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Fotoğrafı iki parmağıyla büyüttü. 'Şu eğri çatıyı sakın düzeltme.' Sonra kendi ilk maketini açtı. Onunki de yamukmuş.",
-            "en": "She zoomed in. ‘Don’t you dare fix that crooked roof.’ Then she pulled up her first model. Hers leans too."
+            "tr": "Geçeyim mi diye gösterdim. Çantasını aldı sandalyeden.",
+            "en": "Pointed at the seat next to her. She moved her bag off the chair."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Ben de onu diyodum zaten, buraya gelsene diye.”",
+            "en": "She laughed: 'That's what I was saying—come sit over here!'"
           }
         }
       ],
-      "transition": {
-        "type": "next",
-        "target": "act2_second_round_delay"
-      }
+      "transition": { "type": "next", "target": "act2_closer_song_wait" }
     },
     {
-      "id": "act2_second_round_delay",
+      "id": "act2_closer_song_wait",
       "act": 2,
       "items": [
         {
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "pub · ikinci tur · gece ilerliyor",
-            "en": "pub · round two · evening rolling on"
+            "tr": "yan yana · müzik çalıyor",
+            "en": "side by side · live band playing"
           }
         }
       ],
       "transition": {
         "type": "delay",
-        "seconds": 4200,
-        "target": "act2_lull_check",
+        "seconds": 1200,
+        "target": "act2_first_meeting",
         "liveActivity": {
-          "phase": "pub_drinks_two",
+          "phase": "first_meeting_talk",
           "currentStage": 3,
           "totalStages": 4,
           "stages": [
-            {
-              "tr": "Masa 7",
-              "en": "Table 7"
-            },
-            {
-              "tr": "Yemek",
-              "en": "Dinner"
-            },
-            {
-              "tr": "Pub",
-              "en": "Pub"
-            },
-            {
-              "tr": "Dönüş",
-              "en": "Drop-off"
-            }
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
           ],
           "shortTitle": {
-            "tr": "Pub'da koyu muhabbet",
-            "en": "Late pub chatter"
+            "tr": "Canlı müzik",
+            "en": "Live music"
           },
           "statusBody": {
-            "tr": "Saatler akıyor · pub'da hâlâ beraberler",
-            "en": "Still talking over second round"
+            "tr": "Grup çalıyor · yan yana oturuyorlar",
+            "en": "Band playing · sitting side by side"
+          },
+          "icon": "music.quarternote.3"
+        }
+      }
+    },
+    {
+      "id": "act2_first_meeting",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Bu sefer ne dediğini duydum. Keşke duymasaydım.",
+            "en": "Heard her loud and clear this time. Kinda wish I hadn't."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Ben “Ece’nin doğum gününde tanışmıştık ya” dedim. “Sen beni ilk orda mı gördün?” dedi.",
+            "en": "I said, 'Remember we met at Zoe's birthday?' She asked, 'Is that really the first time you saw me?'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "İlk orda gördüm sanıyodum. Şimdi de “orda” demeye korkuyorum.",
+            "en": "I always thought it was. Suddenly I'm terrified to say yes."
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_remembered_balcony",
+            "label": {
+              "tr": "Sen ne hatırlıyosan onu söyle.",
+              "en": "Just tell her what you remember."
+            },
+            "target": "act2_birthday_balcony"
+          },
+          {
+            "id": "opt_ask_where_she_saw",
+            "label": {
+              "tr": "Sorsana, o seni ilk nerde görmüş?",
+              "en": "Ask where she first remembers seeing you."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act2_ferry_wave"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act2_birthday_balcony",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Ben seni ilk Ece’lerde hatırlıyorum. Balkonda baya konuşmuştuk” dedim.",
+            "en": "Told her, 'I remember Zoe's place first—we talked out on the balcony forever.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Onu hatırlamana sevindim. Ben seni daha önce görmüştüm, sen beni görmedin zaten” dedi.",
+            "en": "She smiled: 'Glad you remember that. I'd actually spotted you before—you just didn't see me.'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_asked_your_name" }
+    },
+    {
+      "id": "act2_ferry_wave",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Ece’yle vapurdaymış bunlar. Ben iskeleden Ece’ye el sallamışım.",
+            "en": "Turns out she was on a ferry with Zoe when I waved to Zoe from the pier."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Yanında ben vardım” dedi. Nereden hatırlayayım ya, vapur gidiyo.",
+            "en": "'I was standing right next to her,' Chloe said. How was I supposed to spot her on a moving ferry?"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_asked_your_name" }
+    },
+    {
+      "id": "act2_asked_your_name",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Ece’ye adını sormuştum ben o gün” dedi.",
+            "en": "Then she goes: 'I asked Zoe your name that day.'"
+          }
+        },
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "atacan telefonu cebine koydu",
+            "en": "leo slipped his phone into his pocket"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_set_wait" }
+    },
+    {
+      "id": "act2_set_wait",
+      "act": 2,
+      "items": [
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "pub · canlı müzik devam ediyor",
+            "en": "pub · live set rolling on"
+          }
+        }
+      ],
+      "transition": {
+        "type": "delay",
+        "seconds": 6600,
+        "target": "act2_another_show",
+        "liveActivity": {
+          "phase": "pub_live_set",
+          "currentStage": 3,
+          "totalStages": 4,
+          "stages": [
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
+          ],
+          "shortTitle": {
+            "tr": "Grup çalıyor",
+            "en": "Pub set playing"
+          },
+          "statusBody": {
+            "tr": "Gece ilerliyor · hâlâ pub’dalar",
+            "en": "Night rolling on · still at the pub"
           },
           "icon": "sparkles"
         }
       }
     },
     {
-      "id": "act2_lull_check",
+      "id": "act2_another_show",
       "act": 2,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Saatlerdir buradayız, müzik biraz yükseldi ve ikimiz de anlık duraksadık. Öğlen Masa 7'de seninle yedekte tuttuğumuz o eğlenceli anı hangisiydi ya?",
-            "en": "Music just went up and a sudden quiet hit our booth. Wait—which fun backup story did we lock back at Table 7?!"
+            "tr": "“Bunları bi daha dinlemeye gelelim mi?” dedim.",
+            "en": "Just asked her, 'Should we come see this band again?'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Olur ama bu sefer öne oturalım. İki saattir yarısını duydum söylediklerinin” dedi.",
+            "en": "She said, 'Yes, as long as we sit closer to the front next time—I missed half of what you said all night.'"
           }
         }
       ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "memory_inject",
-        "options": [
-          {
-            "id": "opt_recall_cat",
-            "label": { "tr": "Üç bacaklı kedi hikayesiydi, anlat!", "en": "The three-legged cat story—tell that!" },
-            "target": "act2_check_cat"
-          },
-          {
-            "id": "opt_recall_ferry",
-            "label": { "tr": "Vapurda uyuyakalma anısıydı!", "en": "The childhood ferry captain story!" },
-            "target": "act2_check_ferry"
-          }
-        ]
-      }
+      "transition": { "type": "next", "target": "act2_closing_wait" }
     },
     {
-      "id": "act2_check_cat",
+      "id": "act2_closing_wait",
       "act": 2,
       "items": [
         {
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "yedek anı açıldı",
-            "en": "backup story triggered"
-          }
-        }
-      ],
-      "transition": {
-        "type": "conditionalNext",
-        "branches": [
-          { "condition": { "var": "rescue_cue", "op": "eq", "value": "cat" }, "target": "act2_cue_hit" }
-        ],
-        "fallback": "act2_cue_miss"
-      }
-    },
-    {
-      "id": "act2_check_ferry",
-      "act": 2,
-      "items": [
-        {
-          "type": "system",
-          "severity": "info",
-          "text": {
-            "tr": "yedek anı açıldı",
-            "en": "backup story triggered"
-          }
-        }
-      ],
-      "transition": {
-        "type": "conditionalNext",
-        "branches": [
-          { "condition": { "var": "rescue_cue", "op": "eq", "value": "ferry" }, "target": "act2_cue_hit" }
-        ],
-        "fallback": "act2_cue_miss"
-      }
-    },
-    {
-      "id": "act2_cue_hit",
-      "act": 2,
-      "effects": [
-        { "var": "used_callback", "op": "set", "value": true },
-        { "var": "vibe_percent", "op": "add", "value": 8 }
-      ],
-      "items": [
-        {
-          "type": "conditional",
-          "condition": { "var": "rescue_cue", "op": "eq", "value": "cat" },
-          "thenItems": [
-            {
-              "type": "message",
-              "text": {
-                "tr": "He ya Tarçın!! Telefondan uyurken fotoğrafını gösterdim, bayağı eridi! 'Bir gün mutlaka sevmeye geleceğim' dedi!",
-                "en": "Yes, Cookie!! Showed her a photo of him snoozing—total meltdown! 'Okay, I have to meet him sometime.'"
-              }
-            }
-          ],
-          "elseItems": [
-            {
-              "type": "message",
-              "text": {
-                "tr": "Doğru ya vapur anısı!! Kaptanın bana simit çay vermesini anlatınca kahkaha patlattı, bütün sessizlik uçtu!",
-                "en": "Yes, the ferry wheelhouse story!! Telling her the captain fed me hot tea till we docked again cracked her right up!"
-              }
-            }
-          ]
-        }
-      ],
-      "transition": { "type": "next", "target": "act2_late_evening_delay" }
-    },
-    {
-      "id": "act2_cue_miss",
-      "act": 2,
-      "effects": [
-        { "var": "vibe_percent", "op": "add", "value": -6 }
-      ],
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Öbürünü seçmiştik sanki... Yarım yamalak anlatınca biraz kekeledim ama neyse toparladık sayılır.",
-            "en": "Thought we picked the other one... Stumbled through half of it, though the music covered most of the awkwardness."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act2_late_evening_delay" }
-    },
-    {
-      "id": "act2_late_evening_delay",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Simay bir şarkı istedi, grup da ‘aradan sonra’ dedi. Telefonu ters çeviriyorum. Çalarlarsa haber veririm.",
-            "en": "Chloe asked the band for a song. They said after the break. Phone’s going face down. I’ll tell you if they play it."
+            "tr": "pub · gece sonu · çıkışa doğru",
+            "en": "pub · last set · heading out"
           }
         }
       ],
       "transition": {
         "type": "delay",
-        "seconds": 3300,
-        "target": "act2_encore",
-        "liveActivity": {
-          "phase": "pub_late",
-          "currentStage": 3,
-          "totalStages": 4,
-          "stages": [
-            {
-              "tr": "Masa 7",
-              "en": "Table 7"
-            },
-            {
-              "tr": "Yemek",
-              "en": "Dinner"
-            },
-            {
-              "tr": "Pub",
-              "en": "Pub"
-            },
-            {
-              "tr": "Dönüş",
-              "en": "Drop-off"
-            }
-          ],
-          "shortTitle": {
-            "tr": "Gece sohbeti",
-            "en": "Late pub evening"
-          },
-          "statusBody": {
-            "tr": "Gece ilerliyor · hâlâ pub'dalar",
-            "en": "Getting late · still talking at the pub"
-          },
-          "icon": "moon.stars"
-        }
-      }
-    },
-    {
-      "id": "act2_bora_darts",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Lavaboya çıkarken Bora yine önümü kesti! 'Kızın yanında oturma da gel dartta kapışalım, kaybeden bütün masayı öder' diye hava atıyor. Reddedip masaya mı döneyim, gaza gelip oynayayım mı?",
-            "en": "Julian cornered me by the hallway! 'Come play darts for the whole tab, loser pays'—he's been practicing here all night. Blow him off and go back to Chloe, or take the ego bait?"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_decline_darts",
-            "label": { "tr": "Umursama, 'Kızla sohbetim bölünmesin' de", "en": "Brush him off: 'Rather stay with my date'" },
-            "effects": [
-              { "var": "declined_darts", "op": "set", "value": true },
-              { "var": "vibe_percent", "op": "add", "value": 5 }
-            ],
-            "target": "act2_decline_darts"
-          },
-          {
-            "id": "opt_take_bet",
-            "label": { "tr": "Gaza gel: 'Tamam oynayalım' de", "en": "Take the bait: 'You're on, let's play'" },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": -10 }
-            ],
-            "target": "act2_take_bet"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act2_decline_darts",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "'İşim olmaz' deyip geçtim. Masaya dönünce Simay duymuş galiba, gülümsedi! Şimdi kapanışa doğru hesabı isteyeceğiz, birazdan yazarım.",
-            "en": "Turned him down flat and walked back. Think Chloe overheard—she gave me the warmest look. Wrapping up the tab soon!"
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act2_tab_delay" }
-    },
-    {
-      "id": "act2_take_bet",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "glitchLevel": 2,
-          "haptic": "warning",
-          "text": {
-            "tr": "Aklımı seveyim... Herif dart ustasıymış, Simay'ın yanında rezil olup bir de masasını ödedim!! Hesabı kapatıp kalkıyoruz, birazdan yazarım...",
-            "en": "Why did I play... Guy was a ringer, crushed me in front of Chloe and made me pay his bar tab!! Settling up to leave..."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act2_tab_delay" }
-    },
-    {
-      "id": "act2_tab_delay",
-      "act": 2,
-      "items": [
-        {
-          "type": "system",
-          "severity": "info",
-          "text": {
-            "tr": "pub · kapanış hesabı",
-            "en": "pub · closing out the tab"
-          }
-        }
-      ],
-      "transition": {
-        "type": "delay",
-        "seconds": 600,
-        "target": "act2_mert_calls",
+        "seconds": 6000,
+        "target": "act2_friends_at_door",
         "liveActivity": {
           "phase": "pub_closing",
           "currentStage": 3,
           "totalStages": 4,
           "stages": [
             { "tr": "Masa 7", "en": "Table 7" },
-            { "tr": "Yemek", "en": "Dinner" },
+            { "tr": "Kahve", "en": "Coffee" },
             { "tr": "Pub", "en": "Pub" },
-            { "tr": "Dönüş", "en": "Drop-off" }
-          ],
-          "shortTitle": { "tr": "Pub'dan kalkıyorlar", "en": "Leaving the pub" },
-          "statusBody": {
-            "tr": "Hesap ödeniyor · çıkışa geçiyorlar",
-            "en": "Paying tab and heading out"
-          },
-          "icon": "creditcard"
-        }
-      }
-    },
-    {
-      "id": "act2_mert_calls",
-      "act": 2,
-      "items": [
-        {
-          "type": "system",
-          "severity": "critical",
-          "text": {
-            "tr": "23:15 · kriz · düğünden dönen mert masadaki telefonu aradı!",
-            "en": "23:15 · panic · Sam called while phone sat on the table!"
-          }
-        },
-        {
-          "type": "message",
-          "glitchLevel": 2,
-          "haptic": "warning",
-          "text": {
-            "tr": "YANDIK!! Hesabı öderken düğünden yeni dönen Mert beni aradı! Telefon masanın üstündeydi ve hoparlörden bağırdı: 'Oğlum bütün gün tek mesaj atmadın, hani buluşmada yazacaktın?!'",
-            "en": "WE'RE DEAD!! Sam finally drove back from the wedding and called ON THE TABLE: 'Bro you never texted my backup once all day—I thought you wanted live advice?!'"
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Simay duydu!! Kapıdan çıkarken yüzü değişti, şimdi 'Atacan, sabahtan beri masanın altından kime yazıyordun sen?' diye soracak. İki saniyeye çıkıyoruz!!",
-            "en": "Chloe heard every word!! Walking out the pub door right now and she's glaring at my phone: 'Leo... who WERE you texting all day?!'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "next",
-        "target": "act3_pub_exit"
-      }
-    },
-    {
-      "id": "act2_encore",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "ÇALDILAR. İlk iki notada elimden tutup beni sahnenin yanına çekti. Montlar sandalyede kaldı. Son seti burada dinliyoruz.",
-            "en": "They played it. Two notes in, she grabbed my hand and pulled me over to the stage. Our coats are still on the chairs. Staying here for the last set."
-          }
-        }
-      ],
-      "transition": {
-        "type": "delay",
-        "seconds": 4800,
-        "target": "act2_bora_darts",
-        "liveActivity": {
-          "phase": "pub_late",
-          "currentStage": 3,
-          "totalStages": 4,
-          "stages": [
-            {
-              "tr": "Masa 7",
-              "en": "Table 7"
-            },
-            {
-              "tr": "Yemek",
-              "en": "Dinner"
-            },
-            {
-              "tr": "Pub",
-              "en": "Pub"
-            },
-            {
-              "tr": "Dönüş",
-              "en": "Drop-off"
-            }
+            { "tr": "Dönüş", "en": "Walk Home" }
           ],
           "shortTitle": {
-            "tr": "Son set",
-            "en": "Last set"
+            "tr": "Pub çıkışı",
+            "en": "Leaving the pub"
           },
           "statusBody": {
-            "tr": "Sahnenin yanında",
-            "en": "Beside the stage"
+            "tr": "Hesap ödeniyor · çıkışa geçiyorlar",
+            "en": "Paying the tab · stepping outside"
           },
           "icon": "moon.stars"
         }
       }
     },
     {
-      "id": "act3_pub_exit",
+      "id": "act2_friends_at_door",
       "act": 2,
       "items": [
         {
-          "type": "system",
-          "severity": "warning",
+          "type": "message",
           "text": {
-            "tr": "23:18 · pub · askılık",
-            "en": "23:18 · by the coat rack"
+            "tr": "Çıkarken bi arkadaşım gördü beni. Simay’la tanıştırdım.",
+            "en": "Ran into a buddy of mine right at the door. Introduced Chloe."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Askılığın önündeyiz. Simay kollarını kavuşturdu: 'Tamam Atacan, sabahtan beri masanın altında kime yazıyordun?' Yanlış numaraya düştüğünü gülerek itiraf mı edeyim yoksa 'iş grubuydu' mu diyeyim?",
-            "en": "At the coat rack. Chloe crossed her arms: 'Okay Leo—who have you been texting under the table since noon?' Confess the funny wrong-number story or say 'just work'?"
+            "tr": "“Aa, siz beraber misiniz?” dedi. Simay daha ağzını açmadan “Yok ya, arkadaşız” dedim.",
+            "en": "He goes, 'Oh, are you two together?' Before Chloe even opened her mouth, I blurted out, 'No, no, we're just friends.'"
           }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_confess_open_line",
-            "label": {
-              "tr": "Gülerek Açık Hat hikayesini itiraf et",
-              "en": "Confess the funny wrong-number truth"
-            },
-            "effects": [
-              {
-                "var": "honest_open_line",
-                "op": "set",
-                "value": true
-              },
-              {
-                "var": "vibe_percent",
-                "op": "add",
-                "value": 8
-              }
-            ],
-            "target": "act3_confess_open_line"
-          },
-          {
-            "id": "opt_work_excuse",
-            "label": {
-              "tr": "Yalan söyle: 'İş grubundan yazıyorlardı'",
-              "en": "Lie: 'Just a work group chat, nothing big'"
-            },
-            "effects": [
-              {
-                "var": "vibe_percent",
-                "op": "add",
-                "value": -14
-              }
-            ],
-            "target": "act3_work_excuse"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act3_confess_open_line",
-      "act": 2,
-      "items": [
+        },
         {
           "type": "message",
           "text": {
-            "tr": "Altıyı sekiz okuduğumu anlattım. 'Yani bütün gün bir yabancı da bizimle miydi?' dedi. Biraz düşündü, sonra 'Bari selam söyle.' Sana selamı var.",
-            "en": "I told her I read a six as an eight. ‘So a stranger spent the whole day with us?’ She thought about that. ‘Well, say hi for me.’ Chloe says hi."
-          }
-        }
-      ],
-      "transition": {
-        "type": "next",
-        "target": "act2_coats"
-      }
-    },
-    {
-      "id": "act3_work_excuse",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "glitchLevel": 2,
-          "haptic": "warning",
-          "text": {
-            "tr": "'İş grubuydu' deyince yüzü düştü, 'Anladım...' diyip önüne baktı. Yalan söylediğimi anladı galiba. Montuna uzandı.",
-            "en": "Said 'work chat' and her whole face shut down: 'Sure.' Pretty sure she saw straight through that..."
-          }
-        }
-      ],
-      "transition": {
-        "type": "next",
-        "target": "act2_coats"
-      }
-    },
-    {
-      "id": "act2_coats",
-      "act": 2,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Montumun bir kolu ters dönmüş. Dur, şu telefonla aynı anda giyemiyorum. Dışarıda yazarım.",
-            "en": "My coat sleeve’s inside out. Hang on, can’t put this thing on with my phone in my hand. I’ll text you outside."
+            "tr": "Arkadaşım gidince Simay “Ne çabuk cevap verdin” dedi.",
+            "en": "Soon as my friend walked off, Chloe looked at me: 'Didn't waste a second answering that, huh?'"
           }
         }
       ],
@@ -774,14 +469,14 @@
         "completedAct": 2,
         "nextAct": 3,
         "title": {
-          "tr": "2. Perde Sonu · Son masa",
-          "en": "End of Act 2 · Last table"
+          "tr": "2. Perde Sonu · Dönüş Yolu",
+          "en": "End of Act 2 · Walk Home"
         },
         "subtitle": {
-          "tr": "Dönüş yoluna geçmek için bir reklam izle veya Tam Erişimi aç.",
-          "en": "Watch one ad to start the walk home, or unlock All Access."
+          "tr": "Kapıda o garip “arkadaşız” çıkışı havada kaldı. Dönüş yoluna geçmek için kısa bir reklam izle veya Tam Erişimi aç.",
+          "en": "That 'just friends' slip is hanging in the air outside the pub. Watch a short ad for Act 3 or unlock All Access."
         },
-        "target": "act3_outside_delay"
+        "target": "act3_two_blocks"
       }
     }
   ]

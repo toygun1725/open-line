@@ -37,7 +37,7 @@ struct OpenLineApp: App {
             .onOpenURL { OpenLineLink.shared.receive($0); followPendingLink() }
             .task(id: phase) {
                 guard phase == .active else { return }
-                await syncLocalizedIcon()
+                await resetToPrimaryIconIfNeeded()
             }
             .onChange(of: OpenLineLink.shared.pending) { _, _ in followPendingLink() }
             .onChange(of: directory?.conversation?.activeStory.id) { _, id in
@@ -66,20 +66,16 @@ struct OpenLineApp: App {
     }
 
     @MainActor
-    private func syncLocalizedIcon() async {
+    private func resetToPrimaryIconIfNeeded() async {
         let app = UIApplication.shared
-        guard app.supportsAlternateIcons, !changingIcon else { return }
-        let localization = Bundle.main.preferredLocalizations.first ?? "en"
-        let language = Locale(identifier: localization).language.languageCode?.identifier
-        let desiredIcon: String? = language == "tr" ? "AppIconTR" : nil
-        guard app.alternateIconName != desiredIcon else { return }
+        guard app.supportsAlternateIcons, app.alternateIconName != nil, !changingIcon else { return }
         changingIcon = true
         defer { changingIcon = false }
         do {
-            try await app.setAlternateIconName(desiredIcon)
+            try await app.setAlternateIconName(nil)
         } catch {
             Logger(subsystem: Bundle.main.bundleIdentifier ?? "OpenLine", category: "AppIcon")
-                .error("Could not update app icon: \(error.localizedDescription, privacy: .public)")
+                .error("Could not restore primary app icon: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -117,10 +113,20 @@ private struct OpenLineRoot: View {
                 profile.showPaywallSheet = true
             }
         }) {
-            SettingsSheetView(profile: profile, onOpenPaywall: {
-                pendingPaywall = true
-                settings = false
-            })
+            let targetLine = directory.conversation ?? directory.lines.first(where: \.hasStarted)
+            SettingsSheetView(
+                profile: profile,
+                activeLineTitle: targetLine?.activeStory.title.text(for: profile.language),
+                onOpenPaywall: {
+                    pendingPaywall = true
+                    settings = false
+                },
+                onResetActiveLine: targetLine == nil ? nil : {
+                    targetLine?.resetLine()
+                    directory.home()
+                    directory.scheduleNotifications()
+                }
+            )
         }
         .sheet(isPresented: $profile.showPaywallSheet, onDismiss: directory.finishPaywall) {
             AllAccessPaywallSheetView(profile: profile)

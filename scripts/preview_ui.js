@@ -5,7 +5,14 @@ const key = "openline.preview.v1";
 const blank = () => ({ lang: "tr", paid: false, muted: false, ambienceMuted: false, font: "serif", replyFont: "serif", runs: {} });
 function readSave() {
   try {
-    return { ...blank(), ...JSON.parse(localStorage.getItem(key)) };
+    const parsed = { ...blank(), ...JSON.parse(localStorage.getItem(key)) };
+    for (const [id, run] of Object.entries(parsed.runs || {})) {
+      const currentVersion = BUNDLE.stories[id]?.manifest?.version;
+      if (!run || (currentVersion && run.version !== currentVersion)) {
+        delete parsed.runs[id];
+      }
+    }
+    return parsed;
   } catch {
     return blank();
   }
@@ -492,6 +499,12 @@ function sheet() {
       tr("Ses efektleri", "Sound effects") + '<i aria-hidden="true"></i></button>' +
       '<button class="sound-toggle" data-action="ambience-mute" role="switch" aria-checked="' + !state.ambienceMuted + '">' +
       tr("Ortam sesi", "Ambient sound") + '<i aria-hidden="true"></i></button></div>';
+    const resetTargetId = active || Object.keys(state.runs)[0];
+    if (resetTargetId && state.runs[resetTargetId]) {
+      inner += '<div class="access-actions">' +
+        btn("reset-line", tr("Aktif Hattı Sıfırla", "Reset Current Line"), "alt", 'data-id="' + esc(resetTargetId) + '"') +
+        "</div>";
+    }
     if (state.paid) {
       inner += '<div class="access-unlocked">✓ ' + esc(tr("Tam Erişim Aktif", "All-Access Unlocked")) + "</div>";
     } else {
@@ -951,6 +964,17 @@ document.addEventListener("click", (event) => {
       state.ambienceMuted = !state.ambienceMuted;
       sound(SWITCH);
       break;
+    case "reset-line": {
+      const targetId = id || active;
+      if (targetId && state.runs[targetId]) {
+        delete state.runs[targetId];
+        if (active === targetId) active = null;
+        expanded = null;
+        modal = null;
+      }
+      sound(SWITCH);
+      break;
+    }
     case "answer":
       answer(run, Number(b.dataset.num), Number(b.dataset.opt), now);
       sound((entry(active)?.theme === "ice_blue" ? SOUNDS.iceOut : SOUNDS.warmOut) || SWITCH, 0.32);

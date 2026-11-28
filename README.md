@@ -1,6 +1,6 @@
-# Açık Hat / Open Line
+# Open Line
 
-RomiToy Games’in iPhone için geliştirdiği, Türkçe ve İngilizce oynanan gerçek zamanlı mesajlaşma oyunu. Bir yabancı yardım istemek için telefonuna yazar. İki cevaptan birini seçersin. Karakter kendi işine dönünce sohbet durur ve yeni mesaj geldiğinde bildirim alırsın. Menüye dönmek veya telefonu kilitlemek hikâyenin saatini durdurmaz.
+RomiToy Games’in iPhone için geliştirdiği, Türkçe ve İngilizce oynanan gerçek zamanlı mesajlaşma oyunu. Hem Türkçe hem İngilizce sürümlerde uygulama adı ve simgesi **Open Line**’dır. Bir yabancı yardım istemek için telefonuna yazar. İki cevaptan birini seçersin. Karakter kendi işine dönünce sohbet durur ve yeni mesaj geldiğinde bildirim alırsın. Menüye dönmek veya telefonu kilitlemek hikâyenin saatini durdurmaz.
 
 | Hat | Oyuncunun rolü | Erişim |
 | --- | --- | --- |

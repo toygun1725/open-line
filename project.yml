@@ -60,7 +60,7 @@ targets:
     info:
       path: OpenLine/Info.plist
       properties:
-        CFBundleDisplayName: Açık Hat
+        CFBundleDisplayName: Open Line
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSSupportsLiveActivities: true
@@ -89,7 +89,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         OTHER_LDFLAGS: "$(inherited) -ObjC"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconTR
         TARGETED_DEVICE_FAMILY: "1"
       configs:
         Release:
@@ -104,7 +103,7 @@ targets:
     info:
       path: OpenLineWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Açık Hat Live
+        CFBundleDisplayName: Open Line Live
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

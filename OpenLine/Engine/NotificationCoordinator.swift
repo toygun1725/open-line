@@ -49,7 +49,7 @@ final class NotificationCoordinator {
             content.sound = isMuted ? nil : UNNotificationSound(named: UNNotificationSoundName(item.soundName))
             content.threadIdentifier = item.storyID
             content.userInfo = ["storyID": item.storyID, "sessionID": item.sessionID]
-            // Zero external reply actions: tapping opens Açık Hat directly.
+            // Zero external reply actions: tapping opens Open Line directly.
 
             let interval = max(1.0, item.fireDate.timeIntervalSince(now))
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
@@ -62,7 +62,7 @@ final class NotificationCoordinator {
     static func buildPlan(
         from timeline: [ScheduledEvent],
         language: AppLanguage,
-        senderName: String = "Açık Hat",
+        senderName: String = "Open Line",
         now: Date, storyID: String, sessionID: String,
         theme: StoryThemeID = .warmRose
     ) -> [PlannedNotification] {
