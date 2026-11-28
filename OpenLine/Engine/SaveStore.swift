@@ -6,6 +6,8 @@ struct AppPreferences: Codable {
     var fontStyle: AppFontStyle
     var replyFontStyle: ReplyFontStyle?
     var isMuted: Bool
+    var isAmbienceMuted: Bool?
+    var isHapticsMuted: Bool?
     var isAllAccessUnlocked: Bool?
 }
 

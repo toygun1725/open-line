@@ -16,24 +16,34 @@ struct ActBreakGateCardView: View {
 
     var body: some View {
         let tr = language == .tr
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(tr ? "PERDE ARASI · \(completedAct) ➔ \(nextAct)" : "ACT BREAK · \(completedAct) ➔ \(nextAct)")
-                    .font(AppTypography.telemetry(size: 12).weight(.semibold))
-                    .foregroundStyle(palette.accent)
-                Spacer()
-                if isCleared {
-                    Label(tr ? "Açıldı" : "Unlocked", systemImage: "checkmark.circle.fill")
+        if isCleared {
+            HStack(spacing: 8) {
+                Rectangle().fill(palette.ruleHairline).frame(height: 1)
+                Label(
+                    tr ? "PERDE \(nextAct) · \(title)" : "ACT \(nextAct) · \(title)",
+                    systemImage: "checkmark.circle.fill"
+                )
+                .font(AppTypography.telemetry(size: 11.5).weight(.semibold))
+                .foregroundStyle(palette.accent)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.center)
+                Rectangle().fill(palette.ruleHairline).frame(height: 1)
+            }
+            .padding(.vertical, 8)
+        } else {
+            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(tr ? "PERDE ARASI · \(completedAct) ➔ \(nextAct)" : "ACT BREAK · \(completedAct) ➔ \(nextAct)")
                         .font(AppTypography.telemetry(size: 12).weight(.semibold))
                         .foregroundStyle(palette.accent)
+                    Spacer()
                 }
-            }
 
-            Text(title)
-                .font(AppTypography.control(style: fontStyle, size: 16, weight: .bold))
-                .foregroundStyle(palette.inkPrimary)
+                Text(title)
+                    .font(AppTypography.control(style: fontStyle, size: 16, weight: .bold))
+                    .foregroundStyle(palette.inkPrimary)
 
-            if !isCleared {
                 Text(subtitle)
                     .font(AppTypography.narrative(style: fontStyle, size: 13.5))
                     .foregroundStyle(palette.inkHistory)
@@ -52,10 +62,9 @@ struct ActBreakGateCardView: View {
                     }
                     .font(AppTypography.control(style: fontStyle, size: 13.5, weight: .semibold))
                     .foregroundStyle(palette.keyChosenText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(
                                 LinearGradient(
                                     colors: [palette.keyChosenTop, palette.keyChosenBottom],
@@ -73,10 +82,9 @@ struct ActBreakGateCardView: View {
                     Text(tr ? "Reklamsız + Tüm Hikâyeler (\(priceDisplay))" : "Ad-Free + All Stories (\(priceDisplay))")
                         .font(AppTypography.control(style: fontStyle, size: 12.5, weight: .semibold))
                         .foregroundStyle(palette.inkPrimary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
-                            RoundedRectangle(cornerRadius: 8)
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .fill(
                                     LinearGradient(
                                         colors: [palette.keyWhiteTop, palette.keyWhiteBottom],
@@ -85,7 +93,7 @@ struct ActBreakGateCardView: View {
                                     )
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                                         .stroke(palette.keyWhiteBorder, lineWidth: 1)
                                 )
                         )
@@ -93,22 +101,32 @@ struct ActBreakGateCardView: View {
                 .buttonStyle(.plain)
                 .disabled(isWatchingAd)
             }
+            .padding(14)
+            .background(
+                shape
+                    .fill(
+                        LinearGradient(
+                            colors: [palette.plateTop, palette.plateBottom],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .overlay(shape.strokeBorder(palette.accent, lineWidth: 1.5))
+                    .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+            )
+            .padding(.vertical, 4)
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(palette.accent, lineWidth: isCleared ? 1 : 1.5)
-                )
-        )
     }
 }
 
 struct AllAccessPaywallSheetView: View {
     @Bindable var profile: PlayerProfile
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private let surface = Color(red: 0.08, green: 0.13, blue: 0.18)
+    private let cardBg = Color(red: 0.13, green: 0.19, blue: 0.25)
+    private let warmGold = Color(red: 0.94, green: 0.84, blue: 0.76)
 
     var body: some View {
         let tr = profile.language == .tr
@@ -119,31 +137,86 @@ struct AllAccessPaywallSheetView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(tr ? "TEK SEFERLİK AÇILIM" : "ONE-TIME UNLOCK")
+                                .font(AppTypography.telemetry(size: 11.5).weight(.semibold))
+                                .foregroundStyle(warmGold)
+                            Spacer()
+                            Text(priceLabel)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(warmGold, in: Capsule())
+                        }
+
                         Text(tr ? "\(appTitle) · Tam Erişim" : "\(appTitle) · All-Access")
-                            .font(.title2.bold())
+                            .font(.system(.title2, design: .serif).weight(.semibold))
+                            .foregroundStyle(.white)
+
                         Text(
                             tr
                                 ? "Tek seferlik \(priceLabel) ile reklamlara veda et; kilitli tüm hikâyeleri ve eklenecek tüm yeni hatları kalıcı olarak aç."
                                 : "Unlock every locked story, every upcoming Open Line release, and ad-free play forever with a single one-time \(priceLabel) purchase."
                         )
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.78))
                     }
 
-                    VStack(spacing: 10) {
+                    ForEach(paidStories) { story in
+                        let pal = StoryPalette.palette(for: story.theme)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Text(story.badge.text(for: profile.language))
+                                    .font(AppTypography.telemetry(size: 11).weight(.semibold))
+                                    .foregroundStyle(pal.windowSignal)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Color.white.opacity(0.10), in: Capsule())
+
+                                Text(story.signalCode)
+                                    .font(AppTypography.telemetry(size: 11).weight(.semibold))
+                                    .foregroundStyle(.white.opacity(0.75))
+
+                                Spacer()
+
+                                Image(systemName: "lock.open.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(pal.windowSignal)
+                            }
+
+                            Text(story.title.text(for: profile.language))
+                                .font(.system(.headline, design: .serif))
+                                .foregroundStyle(.white)
+
+                            Text(story.synopsis.text(for: profile.language))
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.84))
+                                .lineSpacing(3)
+                        }
+                        .padding(14)
+                        .background(
+                            (reduceTransparency ? pal.windowTop : pal.windowTop.opacity(0.78)),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(pal.windowSignal.opacity(0.35), lineWidth: 1)
+                        )
+                    }
+
+                    VStack(spacing: 12) {
+                        benefitRow(
+                            icon: "forward.end.fill",
+                            title: tr ? "Beklemeleri İstediğin An Geç" : "Skip Story Waits Anytime",
+                            desc: tr ? "Saatler süren beklemeleri tek dokunuşla bir sonraki mesaja sar." : "Jump past multi-hour waits straight to the next message."
+                        )
                         benefitRow(
                             icon: "sparkles",
                             title: tr ? "Masa 7 — Reklamsız Tam Akış" : "Table 7 — Zero Act-Break Ads",
                             desc: tr ? "Perde araları ve finalden sonraki tüm tekrarlar reklamsız." : "All act breaks and every replay are ad-free."
                         )
-                        ForEach(paidStories) { story in
-                            benefitRow(
-                                icon: "antenna.radiowaves.left.and.right",
-                                title: story.title.text(for: profile.language),
-                                desc: story.subtitle.text(for: profile.language)
-                            )
-                        }
                         benefitRow(
                             icon: "infinity",
                             title: tr ? "Gelecekteki Tüm Yeni Hikâyeler Dahil" : "All Future Story Releases Included",
@@ -151,12 +224,19 @@ struct AllAccessPaywallSheetView: View {
                         )
                     }
                     .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .background(
+                        cardBg.opacity(reduceTransparency ? 1 : 0.72),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                    )
 
                     if let msg = profile.monetization.statusMessage {
                         Text(msg)
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(warmGold)
                     }
 
                     VStack(spacing: 10) {
@@ -168,18 +248,18 @@ struct AllAccessPaywallSheetView: View {
                                 }
                             }
                         } label: {
-                            HStack {
+                            HStack(spacing: 8) {
                                 if profile.monetization.isPurchaseInProgress == true {
-                                    ProgressView().tint(.white)
+                                    ProgressView().tint(.black)
                                 }
                                 Text(tr ? "Tam Erişimi Aç · \(priceLabel)" : "Unlock All-Access · \(priceLabel)")
                                     .fontWeight(.semibold)
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(warmGold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(StoryPalette.palette(for: .warmRose).accent)
+                        .buttonStyle(.plain)
 
                         Button {
                             Task {
@@ -190,34 +270,47 @@ struct AllAccessPaywallSheetView: View {
                             }
                         } label: {
                             Text(tr ? "Satın Alımı Geri Yükle" : "Restore Purchases")
-                                .frame(maxWidth: .infinity)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(.white.opacity(0.26), lineWidth: 1)
+                                )
                         }
-                        .buttonStyle(.bordered)
-
-
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(20)
             }
-            .navigationTitle(tr ? "Tam Erişim ($0.99)" : "All-Access ($0.99)")
+            .background(surface.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(tr ? "Tam Erişim" : "All-Access")
+                        .font(.system(.headline, design: .serif))
+                        .foregroundStyle(.white)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr ? "Kapat" : "Close") { dismiss() }
+                        .foregroundStyle(warmGold)
                 }
             }
         }
+        .preferredColorScheme(.dark)
+        .tint(warmGold)
+        .presentationDragIndicator(.visible)
     }
 
     private func benefitRow(icon: String, title: String, desc: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(StoryPalette.palette(for: .warmRose).accent)
+                .foregroundStyle(warmGold)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(desc).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Text(desc).font(.caption).foregroundStyle(.white.opacity(0.72))
             }
             Spacer(minLength: 0)
         }

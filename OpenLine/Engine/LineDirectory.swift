@@ -16,6 +16,8 @@ final class PlayerProfile {
     var fontStyle: AppFontStyle { didSet { persist() } }
     var replyFontStyle: ReplyFontStyle { didSet { persist() } }
     var isMuted: Bool { didSet { sound?.isMuted = isMuted; persist() } }
+    var isAmbienceMuted: Bool { didSet { sound?.isAmbienceMuted = isAmbienceMuted; persist() } }
+    var isHapticsMuted: Bool { didSet { haptics?.isMuted = isHapticsMuted; persist() } }
     private(set) var isAllAccessUnlocked: Bool
     var showPaywallSheet = false
 
@@ -32,8 +34,12 @@ final class PlayerProfile {
         fontStyle = saved?.fontStyle ?? .editorial
         replyFontStyle = saved?.replyFontStyle ?? .serif
         isMuted = saved?.isMuted ?? false
+        isAmbienceMuted = saved?.isAmbienceMuted ?? false
+        isHapticsMuted = saved?.isHapticsMuted ?? false
         isAllAccessUnlocked = saved?.isAllAccessUnlocked ?? false
         sound?.isMuted = isMuted
+        sound?.isAmbienceMuted = isAmbienceMuted
+        haptics?.isMuted = isHapticsMuted
     }
 
     func applyAllAccessUnlock() {
@@ -44,7 +50,9 @@ final class PlayerProfile {
 
     private func persist() {
         store.savePreferences(AppPreferences(activeStoryID: catalog.defaultStoryId, language: language,
-            fontStyle: fontStyle, replyFontStyle: replyFontStyle, isMuted: isMuted, isAllAccessUnlocked: isAllAccessUnlocked))
+            fontStyle: fontStyle, replyFontStyle: replyFontStyle, isMuted: isMuted,
+            isAmbienceMuted: isAmbienceMuted, isHapticsMuted: isHapticsMuted,
+            isAllAccessUnlocked: isAllAccessUnlocked))
     }
 }
 
@@ -120,12 +128,31 @@ final class LineDirectory {
         home()
     }
 
+    func syncAmbience(isActive: Bool = true) {
+        guard isActive else {
+            profile.sound?.updateAmbience(.none, isActive: false)
+            return
+        }
+        guard let line = conversation else {
+            profile.sound?.updateAmbience(.nightMenu, isActive: true)
+            return
+        }
+        let ambience: AmbienceProfile = switch line.activeStory.theme {
+        case .iceBlue:
+            .iceBlizzard(critical: line.integrityPercent < 35)
+        case .warmRose:
+            line.activeStageIndex >= 3 ? .warmPub : .warmCafe
+        }
+        profile.sound?.updateAmbience(ambience, isActive: true)
+    }
+
     func scheduleNotifications(now: Date = Date()) {
         let plans = lines.filter(\.hasStarted).map { line in
             NotificationCoordinator.buildPlan(from: line.timeline, language: profile.language,
                 senderName: line.activeStory.senderName.text(for: profile.language), now: now,
-                storyID: line.activeStory.id, sessionID: line.sessionID)
+                storyID: line.activeStory.id, sessionID: line.sessionID,
+                theme: line.activeStory.theme)
         }
-        notifications.schedule(plans, now: now)
+        notifications.schedule(plans, now: now, isMuted: profile.isMuted)
     }
 }

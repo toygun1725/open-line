@@ -34,6 +34,16 @@ for (const entry of catalog.stories) {
           const confession = run.events.findIndex((e) =>
             e.kind === "choice" && e.options.some((option) => option.id === "opt_confess_open_line"));
           assert.ok(confession >= 0 && confession < run.events.indexOf(gates[1]));
+          assert.equal(event.endingId === "dont_call", run.vars.pressed_again);
+          if (run.vars.pressed_again) {
+            const refusal = run.events.find(e => e.kind === "message" &&
+              e.text.tr.includes("bi daha böyle buluşmak istemiyorum"));
+            assert.ok(refusal && refusal.at < event.at);
+            assert.ok(run.vars.vibe_percent < 35);
+            const trip = run.events.filter(e => e.kind === "delay").at(-1);
+            assert.ok(refusal.at <= trip.at && trip.until <= event.at);
+            assert.equal(trip.until - trip.at, 25 * 60 * 1000);
+          }
         }
         const waits = run.events.filter((e) => e.kind === "delay");
         const seconds = waits.reduce((sum, e) => sum + (e.until - e.at) / 1000, 0);
@@ -51,6 +61,12 @@ for (const entry of catalog.stories) {
         const branch = { ...run, vars: { ...run.vars }, events: [...run.events.slice(0, -1), { ...event }] };
         const choiceIndex = branch.events.length - 1;
         assert.ok(engine.answer(branch, choiceIndex, i, event.at));
+        const optionID = event.options[i].id;
+        if (optionID === "walk_press") {
+          assert.ok(branch.vars.vibe_percent <= run.vars.vibe_percent && branch.vars.vibe_percent < 55);
+        } else if (optionID === "walk_apologize") {
+          assert.ok(branch.vars.vibe_percent > run.vars.vibe_percent && !branch.vars.pressed_again);
+        }
         assert.equal(engine.answer(branch, choiceIndex, 1 - i, event.at), false);
         visit(branch);
       }

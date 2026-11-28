@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ChronoSwitchBayView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     let options: [ChoiceOption]
     let choiceKind: String
@@ -11,108 +12,126 @@ struct ChronoSwitchBayView: View {
     let onSelect: (Int) -> Void
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        layout {
-            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-                let visualState = switchState(for: index)
-                ChronoKeyButton(
-                    label: option.label.text(for: language),
-                    state: visualState,
-                    isMemoryInject: choiceKind == "memory_inject",
+        Group {
+            if let chosenIndex, options.indices.contains(chosenIndex) {
+                SentReplyBubbleView(
+                    chosenLabel: options[chosenIndex].label.text(for: language),
+                    otherLabel: options.enumerated().first(where: { $0.offset != chosenIndex })?.element.label.text(for: language),
+                    language: language,
                     replyFontStyle: replyFontStyle,
-                    palette: palette,
-                    action: { onSelect(index) }
+                    palette: palette
                 )
-                .disabled(chosenIndex != nil)
-                .accessibilityAddTraits(chosenIndex == index ? .isSelected : [])
+            } else {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 8))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                layout {
+                    ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                        ChronoKeyButton(
+                            label: option.label.text(for: language),
+                            isMemoryInject: choiceKind == "memory_inject",
+                            replyFontStyle: replyFontStyle,
+                            palette: palette,
+                            action: { onSelect(index) }
+                        )
+                    }
+                }
             }
         }
         .padding(.vertical, 6)
-    }
-
-    private func switchState(for index: Int) -> ChronoKeyVisualState {
-        guard let chosenIndex else { return .activeWhite }
-        return chosenIndex == index ? .chosenAccent : .unchosen
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: chosenIndex)
     }
 }
 
-private enum ChronoKeyVisualState {
-    case activeWhite
-    case chosenAccent
-    case unchosen
+private struct SentReplyBubbleView: View {
+    let chosenLabel: String
+    let otherLabel: String?
+    let language: AppLanguage
+    let replyFontStyle: ReplyFontStyle
+    let palette: StoryPalette
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: palette.bubbleOuterRadius,
+            bottomLeadingRadius: palette.bubbleOuterRadius,
+            bottomTrailingRadius: palette.bubbleInnerRadius,
+            topTrailingRadius: palette.bubbleOuterRadius,
+            style: .continuous
+        )
+        HStack(spacing: 0) {
+            Spacer(minLength: 48)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(chosenLabel)
+                    .font(AppTypography.reply(style: replyFontStyle))
+                    .foregroundStyle(palette.keyChosenText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(
+                        shape
+                            .fill(
+                                LinearGradient(
+                                    colors: [palette.keyChosenTop, palette.keyChosenBottom],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1.5)
+                    )
+                    .accessibilityAddTraits(.isSelected)
+
+                if let otherLabel {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.turn.down.right")
+                            .font(.caption2)
+                            .accessibilityHidden(true)
+                        Text((language == .tr ? "Diğer seçenek: " : "Other option: ") + otherLabel)
+                            .font(.caption2)
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(palette.inkTelemetry.opacity(0.75))
+                }
+            }
+        }
+    }
 }
 
 private struct ChronoKeyButton: View {
     let label: String
-    let state: ChronoKeyVisualState
     let isMemoryInject: Bool
     let replyFontStyle: ReplyFontStyle
     let palette: StoryPalette
     let action: () -> Void
 
-    private var fillColor: Color {
-        switch state {
-        case .activeWhite:
-            return palette.plateTop
-        case .chosenAccent:
-            return palette.keyChosenBottom
-        case .unchosen:
-            return .clear
-        }
-    }
-
-    private var borderColor: Color {
-        switch state {
-        case .activeWhite:
-            return palette.accent
-        case .chosenAccent:
-            return palette.keyChosenBottom
-        case .unchosen:
-            return palette.plateBorder
-        }
-    }
-
-    private var textColor: Color {
-        switch state {
-        case .activeWhite: return palette.inkPrimary
-        case .chosenAccent: return palette.keyChosenText
-        case .unchosen: return palette.keyStoneText
-        }
-    }
-
     var body: some View {
-        let outline = RoundedRectangle(cornerRadius: 10)
+        let outline = RoundedRectangle(cornerRadius: 12, style: .continuous)
         Button(action: action) {
             Text(label)
                 .font(AppTypography.reply(style: replyFontStyle))
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(textColor)
-                .padding(.leading, 23)
-                .padding(.trailing, 10)
-                .padding(.vertical, 9)
+                .foregroundStyle(palette.inkPrimary)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(fillColor, in: outline)
-            .overlay(
-                outline.strokeBorder(borderColor,
-                    style: StrokeStyle(lineWidth: 1, dash: isMemoryInject && state == .activeWhite ? [4, 2] : []))
-            )
-            .overlay(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 2)
-                    .strokeBorder(textColor, lineWidth: 1)
-                    .background {
-                        if state == .chosenAccent { RoundedRectangle(cornerRadius: 2).fill(textColor) }
-                    }
-                    .frame(width: 7, height: 7)
-                    .padding(.leading, 9)
-                    .padding(.top, 14)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-            }
-            .contentShape(outline)
+                .background(
+                    LinearGradient(
+                        colors: [palette.keyWhiteTop, palette.keyWhiteBottom],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    in: outline
+                )
+                .overlay(
+                    outline.strokeBorder(
+                        palette.accent,
+                        style: StrokeStyle(lineWidth: 1, dash: isMemoryInject ? [4, 2] : [])
+                    )
+                )
+                .shadow(color: Color.black.opacity(0.06), radius: 3, y: 1.5)
+                .contentShape(outline)
         }
         .buttonStyle(TactileKeyPressStyle())
     }

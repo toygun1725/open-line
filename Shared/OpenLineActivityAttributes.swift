@@ -12,11 +12,15 @@ public struct OpenLineActivityAttributes: ActivityAttributes {
         public var shortTitle: String
         public var statusBody: String
         public var readyTitle: String
+        public var readyShortTitle: String
         public var iconName: String
         public var integrityPercent: Int
         public var themeID: String
         public var brandTitle: String
         public var metricLabel: String
+        public var senderName: String
+        public var signalCode: String
+        public var statusWord: String
         public var startDate: Date
         public var endDate: Date
 
@@ -28,11 +32,15 @@ public struct OpenLineActivityAttributes: ActivityAttributes {
             shortTitle: String,
             statusBody: String,
             readyTitle: String,
+            readyShortTitle: String = "Yeni",
             iconName: String,
             integrityPercent: Int,
             themeID: String = "ice_blue",
             brandTitle: String = "Açık Hat",
             metricLabel: String = "Isı",
+            senderName: String = "",
+            signalCode: String = "",
+            statusWord: String = "",
             startDate: Date,
             endDate: Date
         ) {
@@ -43,11 +51,15 @@ public struct OpenLineActivityAttributes: ActivityAttributes {
             self.shortTitle = shortTitle
             self.statusBody = statusBody
             self.readyTitle = readyTitle
+            self.readyShortTitle = readyShortTitle
             self.iconName = iconName
             self.integrityPercent = integrityPercent
             self.themeID = themeID
             self.brandTitle = brandTitle
             self.metricLabel = metricLabel
+            self.senderName = senderName
+            self.signalCode = signalCode
+            self.statusWord = statusWord
             self.startDate = startDate
             self.endDate = endDate
         }

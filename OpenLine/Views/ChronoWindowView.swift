@@ -1,10 +1,13 @@
 import SwiftUI
 
 struct ChronoWindowView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let palette: StoryPalette
     let language: AppLanguage
     let storyTitle: String
     let metricLabel: String
+    let stageLabel: String
+    let signalCode: String
     let currentStage: Int
     let integrityPercent: Int
     let activeDelay: ScheduledEvent?
@@ -29,25 +32,42 @@ struct ChronoWindowView: View {
     }
 
     private var stageProgress: some View {
-        HStack(spacing: 4) {
-            ForEach(1...4, id: \.self) { step in
-                Capsule()
-                    .fill(step <= currentStage ? accentColor : Color.white.opacity(0.24))
-                    .frame(height: 4)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                ForEach(1...4, id: \.self) { step in
+                    Capsule()
+                        .fill(step <= currentStage ? accentColor : Color.white.opacity(0.24))
+                        .frame(height: 4)
+                }
+            }
+            if !stageLabel.isEmpty {
+                HStack(spacing: 5) {
+                    Text("\(currentStage)/4 · \(stageLabel)")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.84))
+                        .lineLimit(1)
+                    Text(signalCode)
+                        .font(.caption2.monospaced().weight(.semibold))
+                        .foregroundStyle(accentColor)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.white.opacity(0.10), in: Capsule())
+                }
             }
         }
-        .frame(minWidth: 64)
+        .frame(minWidth: 96)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(language == .tr ? "Aşama \(currentStage) / 4" : "Stage \(currentStage) of 4")
+        .accessibilityLabel(language == .tr ? "Aşama \(currentStage) / 4, \(stageLabel)" : "Stage \(currentStage) of 4, \(stageLabel)")
     }
 
     private var status: some View {
-        Text(statusWord)
+        Text("\(metricLabel): \(statusWord)")
             .font(.caption.weight(.semibold))
             .foregroundStyle(accentColor)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
             .overlay(Capsule().strokeBorder(palette.windowBorder))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: statusWord)
             .accessibilityLabel("\(metricLabel), \(statusWord)")
     }
 

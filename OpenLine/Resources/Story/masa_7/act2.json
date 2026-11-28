@@ -123,7 +123,7 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 2100,
+        "seconds": 3300,
         "target": "act2_truth_drinks",
         "liveActivity": {
           "phase": "pub_drinks_one",
@@ -554,7 +554,7 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 2700,
+        "seconds": 600,
         "target": "act2_mert_calls",
         "liveActivity": {
           "phase": "pub_closing",

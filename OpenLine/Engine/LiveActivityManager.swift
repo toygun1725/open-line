@@ -20,6 +20,8 @@ final class LiveActivityManager {
         themeID: String,
         brandTitle: String,
         metricLabel: String,
+        senderName: String = "",
+        signalCode: String = "",
         storyID: String,
         sessionID: String,
         language: AppLanguage
@@ -29,6 +31,24 @@ final class LiveActivityManager {
         guard #available(iOS 17.0, *) else { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
+        let statusWord: String = switch (integrityPercent, language) {
+        case (80..., .tr): "Çok İyi"
+        case (80..., .en): "Great"
+        case (55..., .tr): "İyi"
+        case (55..., .en): "Good"
+        case (35..., .tr): "Gergin"
+        case (35..., .en): "Tense"
+        case (_, .tr): "Kritik"
+        case (_, .en): "Critical"
+        }
+
+        let readyTitle: String = if !senderName.isEmpty {
+            language == .tr ? "\(senderName) hatta döndü — Yeni mesaj var" : "\(senderName) is back — New message"
+        } else {
+            language == .tr ? "Hazır — Yeni mesaj var" : "Ready — New message"
+        }
+        let readyShortTitle = language == .tr ? "Yeni" : "New"
+
         let state = OpenLineActivityAttributes.ContentState(
             phase: spec.phase,
             currentStage: spec.currentStage,
@@ -36,12 +56,16 @@ final class LiveActivityManager {
             stageLabels: spec.stages.map { $0.text(for: language) },
             shortTitle: spec.shortTitle.text(for: language),
             statusBody: spec.statusBody.text(for: language),
-            readyTitle: language == .tr ? "Hazır — Yeni mesaj var" : "Ready — New message",
+            readyTitle: readyTitle,
+            readyShortTitle: readyShortTitle,
             iconName: spec.icon,
             integrityPercent: integrityPercent,
             themeID: themeID,
             brandTitle: brandTitle,
             metricLabel: metricLabel,
+            senderName: senderName,
+            signalCode: signalCode,
+            statusWord: statusWord,
             startDate: startDate,
             endDate: endDate
         )

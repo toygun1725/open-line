@@ -57,17 +57,18 @@ function flattenItems(items, vars) {
   return out;
 }
 
-function newRun(id, now, endings = []) {
+function newRun(id, now, endings = [], tableRead = false) {
   const manifest = BUNDLE.stories[id].manifest;
   const vars = Object.fromEntries(Object.entries(manifest.variables).map(([k, v]) => [k, v.default]));
-  const run = { id, session: crypto.randomUUID(), vars, events: [], endings: [...endings] };
+  const run = { id, session: crypto.randomUUID(), vars, events: [], endings: [...endings], lastRead: -1 };
+  if (tableRead) run.tableRead = true;
   enqueue(run, manifest.startNodeId, now);
   return run;
 }
 function enqueue(run, nodeID, at) {
   const story = BUNDLE.stories[run.id];
   while (nodeID) {
-    const node = story.nodes[nodeID];
+    const node = (run.tableRead ? BUNDLE.tableRead : story.nodes)[nodeID];
     applyEffects(node.effects, run.vars, story.manifest);
     for (const item of flattenItems(node.items, run.vars)) {
       const isMessage = item.type === "message";
@@ -75,7 +76,15 @@ function enqueue(run, nodeID, at) {
         ? 1000 *
           (item.typingDelaySec ?? Math.min(4.2, Math.max(1.1, 0.8 + item.text[state.lang].length * 0.022)))
         : 450;
-      run.events.push({ kind: item.type, at, text: item.text, vars: { ...run.vars } });
+      run.events.push({
+        kind: item.type,
+        at,
+        text: item.text,
+        vars: { ...run.vars },
+        ...(item.glitchLevel ? { glitchLevel: item.glitchLevel } : {}),
+        ...(item.severity ? { severity: item.severity } : {}),
+        ...(item.haptic ? { haptic: item.haptic } : {}),
+      });
     }
     const t = node.transition;
     switch (t.type) {
@@ -129,6 +138,18 @@ function clearGate(run, now) {
   if (e?.kind !== "gate" || e.at > now || e.cleared) return;
   e.cleared = true;
   enqueue(run, e.target, now);
+}
+function skipWait(run, now) {
+  if (!run || !state.paid) return false;
+  const idx = run.events.findLastIndex((e) => e.at <= now && e.kind === "delay" && e.until > now);
+  if (idx < 0) return false;
+  const skipped = run.events[idx].until - now;
+  run.events[idx].until = now;
+  for (let i = idx + 1; i < run.events.length; i++) {
+    run.events[i].at -= skipped;
+    if (run.events[i].until != null) run.events[i].until -= skipped;
+  }
+  return true;
 }
 function reachedEnd(run, now) {
   const last = run?.events.at(-1);

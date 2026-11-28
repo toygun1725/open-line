@@ -22,12 +22,27 @@
           "currentStage": 4,
           "totalStages": 4,
           "stages": [
-            { "tr": "Masa 7", "en": "Table 7" },
-            { "tr": "Yemek", "en": "Dinner" },
-            { "tr": "Pub", "en": "Pub" },
-            { "tr": "Dönüş", "en": "Drop-off" }
+            {
+              "tr": "Masa 7",
+              "en": "Table 7"
+            },
+            {
+              "tr": "Yemek",
+              "en": "Dinner"
+            },
+            {
+              "tr": "Pub",
+              "en": "Pub"
+            },
+            {
+              "tr": "Dönüş",
+              "en": "Drop-off"
+            }
           ],
-          "shortTitle": { "tr": "Evine doğru", "en": "Walking out" },
+          "shortTitle": {
+            "tr": "Evine doğru",
+            "en": "Walking out"
+          },
           "statusBody": {
             "tr": "Pub'dan ana caddeye çıkıyorlar",
             "en": "Walking out onto main avenue"
@@ -139,8 +154,8 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 2700,
-        "target": "act3_building_front",
+        "seconds": 1500,
+        "target": "walk_context",
         "liveActivity": {
           "phase": "street_walk",
           "currentStage": 4,
@@ -328,7 +343,7 @@
         {
           "type": "conditional",
           "condition": {
-            "var": "walked_home",
+            "var": "pressed_again",
             "op": "eq",
             "value": true
           },
@@ -336,18 +351,37 @@
             {
               "type": "message",
               "text": {
-                "tr": "Söyledim. Kapıdan ayrıldım, eve varınca sana da yazacağım.",
-                "en": "Said it. Just left her doorstep. I’ll text you when I’m in."
+                "tr": "Eve geçiyorum.",
+                "en": "Heading home."
               }
             }
           ],
           "elseItems": [
             {
-              "type": "message",
-              "text": {
-                "tr": "Gönderdim. Şarkı hâlâ kafama takılı. Telefon elimde, cevap gelirse yazarım.",
-                "en": "Sent. That song is still stuck in my head. Phone’s right here. I’ll tell you if she replies."
-              }
+              "type": "conditional",
+              "condition": {
+                "var": "walked_home",
+                "op": "eq",
+                "value": true
+              },
+              "thenItems": [
+                {
+                  "type": "message",
+                  "text": {
+                    "tr": "Söyledim. Kapıdan ayrıldım, eve varınca sana da yazacağım.",
+                    "en": "Said it. Just left her doorstep. I’ll text you when I’m in."
+                  }
+                }
+              ],
+              "elseItems": [
+                {
+                  "type": "message",
+                  "text": {
+                    "tr": "Gönderdim. Şarkı hâlâ kafama takılı. Telefon elimde, cevap gelirse yazarım.",
+                    "en": "Sent. That song is still stuck in my head. Phone’s right here. I’ll tell you if she replies."
+                  }
+                }
+              ]
             }
           ]
         }
@@ -408,6 +442,14 @@
         "branches": [
           {
             "condition": {
+              "var": "pressed_again",
+              "op": "eq",
+              "value": true
+            },
+            "target": "ending_dont_call"
+          },
+          {
+            "condition": {
               "all": [
                 {
                   "var": "vibe_percent",
@@ -422,17 +464,9 @@
               ]
             },
             "target": "ending_second_date"
-          },
-          {
-            "condition": {
-              "var": "vibe_percent",
-              "op": "gte",
-              "value": 48
-            },
-            "target": "ending_just_friends"
           }
         ],
-        "fallback": "ending_dont_call"
+        "fallback": "ending_just_friends"
       }
     },
     {
@@ -550,15 +584,8 @@
         {
           "type": "message",
           "text": {
-            "tr": "Simay'ın son sözü: 'Bence hiç zorlamayalım Atacan. Bir daha beni arama.'",
-            "en": "Chloe’s last words: ‘Let’s leave it here, Leo. Please don’t call me again.’"
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Tamam. Telefonu cebime koyuyorum. Eve kadar biraz yürürüm.",
-            "en": "Okay. Putting my phone away. I think I’ll walk the rest of the way."
+            "tr": "Eve geldim. İyi geceler dostum.",
+            "en": "Made it home. Night, mate."
           }
         }
       ],
@@ -566,13 +593,176 @@
         "type": "ending",
         "endingId": "dont_call",
         "title": {
-          "tr": "\"Bir daha beni arama\"",
-          "en": "\"Don't call me again\""
+          "tr": "Tekrar görüşmek istemiyorum",
+          "en": "I don’t want another date"
         },
         "summary": {
           "tr": "Simay vedasını açıkça söyledi. Atacan eve yalnız döndü.",
           "en": "Chloe made her goodbye clear. Leo went home alone."
         }
+      }
+    },
+    {
+      "id": "walk_context",
+      "act": 3,
+      "items": [{ "type": "system", "severity": "info", "text": { "tr": "gece · dönüş", "en": "night · on the way home" } }],
+      "transition": {
+        "type": "conditionalNext",
+        "branches": [
+          {
+            "condition": {
+              "var": "walked_home",
+              "op": "eq",
+              "value": true
+            },
+            "target": "walk_ask"
+          }
+        ],
+        "fallback": "act3_building_front"
+      }
+    },
+    {
+      "id": "walk_ask",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Bugün sence nasıldı?” dedim. “Güzeldi ama şimdiden adını koymasak?” dedi.",
+            "en": "I asked how today felt to her. “Good. Can we leave it at that for now?”"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "walk_listen",
+            "label": {
+              "tr": "Eğlendiğini söyle, orada bırak.",
+              "en": "Tell her you had fun. Leave it there."
+            },
+            "target": "act3_building_front",
+            "effects": [
+              {
+                "var": "vibe_percent",
+                "op": "add",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "walk_press",
+            "label": {
+              "tr": "Peki tekrar görüşmek istiyor mu?",
+              "en": "Does she want to see you again?"
+            },
+            "target": "walk_warning",
+            "effects": [
+              {
+                "var": "vibe_percent",
+                "op": "add",
+                "value": -46
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "walk_warning",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Atacan, şimdi bi cevap vermem mi lazım?” dedi. Biraz yavaşladık.",
+            "en": "“Leo, do I have to answer right now?” We slowed down."
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "walk_apologize",
+            "label": {
+              "tr": "Hayır de. Üstelediğin için özür dile.",
+              "en": "Say no. Apologize for pushing."
+            },
+            "target": "walk_repair",
+            "effects": [
+              {
+                "var": "vibe_percent",
+                "op": "add",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "id": "walk_insist",
+            "label": {
+              "tr": "Belirsiz kalmasın, bi daha sor.",
+              "en": "Ask again so you know where you stand."
+            },
+            "target": "walk_refusal",
+            "effects": [
+              {
+                "var": "vibe_percent",
+                "op": "add",
+                "value": -25
+              },
+              {
+                "var": "pressed_again",
+                "op": "set",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "walk_repair",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Yok, kusura bakma, üsteledim” dedim. “Tamam” dedi. Biraz sessiz yürüdük.",
+            "en": "I said sorry for pushing. “Okay,” she said. We walked quietly for a bit."
+          }
+        }
+      ],
+      "transition": {
+        "type": "next",
+        "target": "act3_building_front"
+      }
+    },
+    {
+      "id": "walk_refusal",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Kapıda “Bugün güzeldi ama ben bi daha böyle buluşmak istemiyorum” dedi.",
+            "en": "At her door she said, “I had a nice day, but I don’t want another date.”"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Tamam, anladım” dedim. İyi geceler dedik.",
+            "en": "I said I understood. We said goodnight."
+          }
+        }
+      ],
+      "transition": {
+        "type": "next",
+        "target": "act3_final_wait_delay"
       }
     }
   ]

@@ -60,7 +60,7 @@
           "isNegative": false
         },
         "dont_call": {
-          "badge": { "tr": "BİR DAHA BENİ ARAMA", "en": "DON'T CALL ME AGAIN" },
+          "badge": { "tr": "SON BULUŞMA", "en": "LAST DATE" },
           "isNegative": true
         }
       }

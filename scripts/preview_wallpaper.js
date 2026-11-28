@@ -2,7 +2,7 @@ let previewHour = null;
 let requestedHour = -1;
 let wallpaperFrame = null;
 
-function updateWallpaper(now = new Date()) {
+function updateWallpaper(now = new Date(previewNow())) {
   const hour = previewHour ?? now.getHours();
   const displayTime = previewHour === null
     ? now.toLocaleTimeString(tr("tr-TR", "en-GB"), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })

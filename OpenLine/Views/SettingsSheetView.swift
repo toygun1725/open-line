@@ -2,9 +2,12 @@ import SwiftUI
 
 struct SettingsSheetView: View {
     @Bindable var profile: PlayerProfile
+    var onOpenPaywall: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private let surface = Color(red: 0.09, green: 0.15, blue: 0.18)
     private let row = Color(red: 0.15, green: 0.22, blue: 0.26)
+    private let warmGold = Color(red: 0.91, green: 0.76, blue: 0.65)
 
     var body: some View {
         let tr = profile.language == .tr
@@ -33,16 +36,59 @@ struct SettingsSheetView: View {
                                     in: UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10,
                                                               bottomTrailingRadius: 10, topTrailingRadius: 4))
                     Toggle(tr ? "Ses efektleri" : "Sound effects", isOn: Binding(get: { !profile.isMuted }, set: { profile.isMuted = !$0 }))
-                }.listRowBackground(row)
+                    Toggle(tr ? "Ortam sesi" : "Ambient sound", isOn: Binding(get: { !profile.isAmbienceMuted }, set: { profile.isAmbienceMuted = !$0 }))
+                    Toggle(tr ? "Titreşim" : "Haptics", isOn: Binding(get: { !profile.isHapticsMuted }, set: { profile.isHapticsMuted = !$0 }))
+                }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
+                Section {
+                    if profile.isAllAccessUnlocked {
+                        Label(tr ? "Tam Erişim Aktif" : "All-Access Unlocked", systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(warmGold)
+                    } else {
+                        Button {
+                            onOpenPaywall()
+                        } label: {
+                            HStack {
+                                Label(
+                                    tr ? "Tam Erişimi Aç · \(profile.monetization.displayPrice)" : "Unlock All-Access · \(profile.monetization.displayPrice)",
+                                    systemImage: "sparkles"
+                                )
+                                .foregroundStyle(warmGold)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Button {
+                            Task {
+                                if await profile.monetization.restorePurchases(language: profile.language) {
+                                    profile.applyAllAccessUnlock()
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                Text(tr ? "Satın Alımı Geri Yükle" : "Restore Purchases")
+                                Spacer()
+                                if profile.monetization.isPurchaseInProgress {
+                                    ProgressView()
+                                }
+                            }
+                        }
+                        .disabled(profile.monetization.isPurchaseInProgress)
+                        if let msg = profile.monetization.statusMessage {
+                            Text(msg)
+                                .font(.caption)
+                                .foregroundStyle(warmGold)
+                        }
+                    }
+                }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
                 Section {
                     LabeledContent(tr ? "Sürüm" : "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1")
-                }.listRowBackground(row)
+                }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
             }
             .scrollContentBackground(.hidden)
-            .background(surface)
+            .background(reduceTransparency ? surface : .clear)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(surface, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(tr ? "Ayarlar" : "Settings")
@@ -52,9 +98,9 @@ struct SettingsSheetView: View {
                 ToolbarItem(placement: .confirmationAction) { Button(tr ? "Kapat" : "Done") { dismiss() } }
             }
         }
-        .tint(Color(red: 0.91, green: 0.76, blue: 0.65))
+        .tint(warmGold)
         .preferredColorScheme(.dark)
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 }

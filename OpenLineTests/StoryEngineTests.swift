@@ -48,6 +48,27 @@ final class StoryEngineTests: XCTestCase {
         XCTAssertEqual(table.timeline, recorded)
     }
 
+    func testReadPositionPersistsOnlyDeliveredMessagesAndNeverMovesBack() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let table = try directory(root).lines[0]
+        table.connect()
+        let messages = table.timeline.indices.filter {
+            if case .message = table.timeline[$0].kind { return true }
+            return false
+        }
+        let first = try XCTUnwrap(messages.first)
+        let last = try XCTUnwrap(messages.last)
+        table.markRead(through: last)
+        XCTAssertEqual(table.lastReadMessageIndex, -1)
+        table.syncClock(now: table.timeline[last].fireDate)
+        table.markRead(through: last)
+        table.markRead(through: first)
+        let restored = try directory(root)
+        XCTAssertEqual(restored.lines[0].lastReadMessageIndex, last)
+        XCTAssertNil(restored.lines[1].lastReadMessageIndex)
+    }
+
     private func seedEnding(_ root: URL, at date: Date) -> UUID {
         let text = LocalizedText(tr: "Son", en: "End")
         let event = ScheduledEvent(id: UUID(), nodeID: "ending_second_date", act: 3, fireDate: date,
@@ -111,6 +132,43 @@ final class StoryEngineTests: XCTestCase {
         XCTAssertEqual(wait, 240)
     }
 
+    func testSkipActiveWaitRequiresAllAccessAndAdvancesOnlyCurrentWait() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let hub = try directory(root)
+        let table = hub.lines[0]
+        hub.open(table)
+        for _ in 0..<2 {
+            let choice = try XCTUnwrap(table.timeline.last)
+            table.selectChoice(eventID: choice.id, optionIndex: 0, now: choice.fireDate)
+        }
+        let delayIdx = try XCTUnwrap(table.timeline.firstIndex {
+            if case .delayStart = $0.kind { return true }
+            return false
+        })
+        guard case .delayStart(_, let startDate, let endDate) = table.timeline[delayIdx].kind else {
+            return XCTFail("Expected delayStart")
+        }
+        let skipMoment = startDate.addingTimeInterval(10)
+        table.syncClock(now: skipMoment)
+        XCTAssertFalse(table.skipActiveWait(now: skipMoment))
+        XCTAssertNotNil(table.activeDelayEvent)
+        XCTAssertTrue(endDate > skipMoment)
+
+        hub.profile.applyAllAccessUnlock()
+        XCTAssertTrue(table.skipActiveWait(now: skipMoment))
+        XCTAssertNil(table.activeDelayEvent)
+
+        let nextEvent = table.timeline[delayIdx + 1]
+        XCTAssertTrue(nextEvent.fireDate > skipMoment)
+        XCTAssertTrue(nextEvent.fireDate <= skipMoment.addingTimeInterval(10))
+
+        table.syncClock(now: skipMoment.addingTimeInterval(5))
+        let restored = try directory(root)
+        restored.lines[0].syncClock(now: skipMoment.addingTimeInterval(5))
+        XCTAssertNil(restored.lines[0].activeDelayEvent)
+    }
+
     func testNotificationBudgetPreservesBothReturnsAndCoalescesWithinEachStory() {
         let now = Date()
         func plan(_ id: String) -> [PlannedNotification] {
@@ -130,5 +188,35 @@ final class StoryEngineTests: XCTestCase {
             XCTAssertEqual(items.first?.body, "1")
             XCTAssertEqual(items.last?.body, "71")
         }
+    }
+
+    func testThemeNotificationSoundsAndAudioPreferencesPersist() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let now = Date()
+        let event = ScheduledEvent(
+            id: UUID(),
+            nodeID: "n",
+            act: 1,
+            fireDate: now.addingTimeInterval(30),
+            kind: .message(text: LocalizedText(tr: "Merhaba", en: "Hello"), glitchLevel: 0, haptic: "pulse", integritySnapshot: 80),
+            stateSnapshot: [:],
+            chosenOptionIndex: nil
+        )
+        let warmPlan = NotificationCoordinator.buildPlan(
+            from: [event], language: .tr, senderName: "Atacan", now: now, storyID: "masa_7", sessionID: "s1", theme: .warmRose
+        )
+        let icePlan = NotificationCoordinator.buildPlan(
+            from: [event], language: .tr, senderName: "Emre", now: now, storyID: "kuzey_sirti", sessionID: "s2", theme: .iceBlue
+        )
+        XCTAssertEqual(warmPlan.first?.soundName, "notif_warm_rose.wav")
+        XCTAssertEqual(icePlan.first?.soundName, "notif_ice_blue.wav")
+
+        let hub = try directory(root)
+        hub.profile.isAmbienceMuted = true
+        hub.profile.isHapticsMuted = true
+        let reloaded = try directory(root)
+        XCTAssertTrue(reloaded.profile.isAmbienceMuted)
+        XCTAssertTrue(reloaded.profile.isHapticsMuted)
     }
 }

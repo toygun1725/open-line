@@ -1,5 +1,12 @@
 import SwiftUI
 
+enum MessageGroupPosition {
+    case single
+    case first
+    case middle
+    case last
+}
+
 struct LedgerPlateView: View {
     @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 16
     let text: String
@@ -8,46 +15,91 @@ struct LedgerPlateView: View {
     let isActiveNewest: Bool
     let glitchLevel: Int
     let integrity: Int
+    var groupPosition: MessageGroupPosition = .single
+    var timestamp: Date? = nil
+
+    private var bubbleShape: UnevenRoundedRectangle {
+        let outer = palette.bubbleOuterRadius
+        let inner = palette.bubbleInnerRadius
+        switch groupPosition {
+        case .single, .first:
+            return UnevenRoundedRectangle(
+                topLeadingRadius: outer,
+                bottomLeadingRadius: inner,
+                bottomTrailingRadius: outer,
+                topTrailingRadius: outer,
+                style: .continuous
+            )
+        case .middle:
+            return UnevenRoundedRectangle(
+                topLeadingRadius: inner,
+                bottomLeadingRadius: inner,
+                bottomTrailingRadius: outer,
+                topTrailingRadius: outer,
+                style: .continuous
+            )
+        case .last:
+            return UnevenRoundedRectangle(
+                topLeadingRadius: inner,
+                bottomLeadingRadius: outer,
+                bottomTrailingRadius: outer,
+                topTrailingRadius: outer,
+                style: .continuous
+            )
+        }
+    }
 
     var body: some View {
-        let shouldErode = isActiveNewest && (integrity < 36 || glitchLevel >= 2)
+        let shouldErode = isActiveNewest && (glitchLevel >= 2 || (palette.allowsIntegrityErosion && integrity < 36))
+        let shape = bubbleShape
 
-        Group {
-            if shouldErode {
-                Text(erodedAttributedString)
-                    .font(AppTypography.narrative(style: fontStyle, size: textSize, medium: isActiveNewest))
-            } else {
-                Text(text)
-                    .font(AppTypography.narrative(style: fontStyle, size: textSize, medium: isActiveNewest))
-                    .foregroundStyle(isActiveNewest ? palette.inkPrimary : palette.inkHistory)
+        HStack(spacing: 0) {
+            VStack(alignment: .trailing, spacing: 4) {
+                Group {
+                    if shouldErode {
+                        Text(erodedAttributedString)
+                            .font(AppTypography.narrative(style: fontStyle, size: textSize, medium: isActiveNewest))
+                    } else {
+                        Text(text)
+                            .font(AppTypography.narrative(style: fontStyle, size: textSize, medium: isActiveNewest))
+                            .foregroundStyle(isActiveNewest ? palette.inkPrimary : palette.inkHistory)
+                    }
+                }
+                .lineSpacing(5)
+                .multilineTextAlignment(.leading)
+                .frame(minWidth: 44, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+                if let timestamp {
+                    Text(timestamp, style: .time)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.inkTelemetry.opacity(0.75))
+                }
             }
-        }
-        .lineSpacing(5)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(
-            UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 5,
-                                   bottomTrailingRadius: 14, topTrailingRadius: 14)
-                .fill(
-                    LinearGradient(
-                        colors: [palette.plateTop, palette.plateBottom],
-                        startPoint: .top,
-                        endPoint: .bottom
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(
+                shape
+                    .fill(
+                        LinearGradient(
+                            colors: [palette.plateTop, palette.plateBottom],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     )
-                )
-                .overlay(
-                    UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 5,
-                                           bottomTrailingRadius: 14, topTrailingRadius: 14)
-                        .strokeBorder(
+                    .overlay(
+                        shape.strokeBorder(
                             isActiveNewest
-                                ? (integrity < 30 ? palette.criticalCrimson : palette.plateBorder)
+                                ? (integrity < 30 && palette.allowsIntegrityErosion ? palette.criticalCrimson : palette.plateBorder)
                                 : palette.plateBorder,
                             lineWidth: 1
                         )
-                )
-                .shadow(color: Color.black.opacity(0.05), radius: 2, y: 2)
-        )
+                    )
+                    .shadow(color: Color.black.opacity(0.05), radius: 2, y: 2)
+            )
+
+            Spacer(minLength: 48)
+        }
     }
 
     private var erodedAttributedString: AttributedString {
@@ -82,6 +134,7 @@ struct TelemetryDividerView: View {
     let text: String
     let severity: StoryItem.SystemItem.Severity
     let palette: StoryPalette
+    var usesEditorialStyle: Bool = false
 
     private var textColor: Color {
         switch severity {
@@ -91,6 +144,13 @@ struct TelemetryDividerView: View {
         }
     }
 
+    private var dividerFont: Font {
+        if usesEditorialStyle && severity == .info {
+            return .system(size: 12.5, design: .serif).italic()
+        }
+        return AppTypography.telemetry(size: 12).weight(severity == .critical ? .semibold : .regular)
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             Rectangle()
@@ -98,7 +158,7 @@ struct TelemetryDividerView: View {
                 .frame(height: 1)
 
             Text(text)
-                .font(AppTypography.telemetry(size: 12).weight(severity == .critical ? .semibold : .regular))
+                .font(dividerFont)
                 .foregroundStyle(textColor)
                 .multilineTextAlignment(.center)
                 .layoutPriority(1)
@@ -107,6 +167,6 @@ struct TelemetryDividerView: View {
                 .fill(palette.ruleHairline)
                 .frame(height: 1)
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
     }
 }

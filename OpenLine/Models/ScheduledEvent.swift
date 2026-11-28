@@ -56,4 +56,5 @@ struct PersistedSaveState: Codable {
     var isMuted: Bool
     var unlockedEndings: Set<String>
     var sessionID: String
+    var lastReadMessageIndex: Int?
 }

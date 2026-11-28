@@ -43,80 +43,144 @@ private struct WidgetStoryPalette {
     }
 }
 
+private func resolvedSymbol(for iconName: String) -> String {
+    iconName.isEmpty ? "waveform" : iconName
+}
+
 struct OpenLineLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: OpenLineActivityAttributes.self) { context in
             let pal = WidgetStoryPalette.resolve(context.state.themeID)
             LockScreenLiveActivityView(state: context.state, isStale: context.isStale, palette: pal)
                 .widgetURL(context.attributes.url)
-                .activityBackgroundTint(pal.platterTint)
                 .activitySystemActionForegroundColor(pal.accent)
         } dynamicIsland: { context in
             let pal = WidgetStoryPalette.resolve(context.state.themeID)
             let critColor = Color(red: 0.973, green: 0.443, blue: 0.443)
             let accent = context.state.integrityPercent < 30 ? critColor : pal.diAccent
+            let symbol = resolvedSymbol(for: context.state.iconName)
+            let safeStart = min(context.state.startDate, context.state.endDate)
+            let safeEnd = max(context.state.startDate, context.state.endDate)
+            let subtitleParts = [context.state.senderName, context.state.signalCode].filter { !$0.isEmpty }
+            let subtitle = subtitleParts.joined(separator: " · ")
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 6) {
-                        SplitChronoEmblem(size: 16, color: accent)
-                        Text("\(context.state.currentStage)/\(max(1, context.state.totalStages))")
-                            .font(.caption.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(Color(red: 0.86, green: 0.88, blue: 0.91))
+                    HStack(spacing: 8) {
+                        ZStack {
+                            Circle()
+                                .fill(pal.pillBg)
+                                .frame(width: 28, height: 28)
+                            Image(systemName: symbol)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(accent)
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(context.state.brandTitle)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            if !subtitle.isEmpty {
+                                Text(subtitle)
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(pal.mutedInk)
+                                    .lineLimit(1)
+                            }
+                        }
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if context.isStale {
-                        Text(context.state.readyTitle)
-                            .font(.caption.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(accent)
+                        Text(context.state.readyShortTitle)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(pal.platterTint)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(accent))
                     } else {
-                        Text(timerInterval: context.state.startDate...context.state.endDate, countsDown: true)
+                        Text(timerInterval: safeStart...safeEnd, countsDown: true)
                             .font(.caption.monospacedDigit().weight(.semibold))
                             .foregroundStyle(accent)
-                            .multilineTextAlignment(.trailing)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(pal.pillBg))
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(context.isStale ? context.state.readyTitle : context.state.statusBody)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(.white)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         UberStageProgressBar(
                             currentStage: context.state.currentStage,
                             totalStages: context.state.totalStages,
                             isReady: context.isStale,
+                            startDate: safeStart,
+                            endDate: safeEnd,
                             activeColor: accent,
                             trackColor: Color(red: 0.220, green: 0.220, blue: 0.232),
-                            dotRingColor: .black,
-                            barHeight: 4,
-                            showMarker: false
+                            barHeight: 4
                         )
+
+                        if !context.state.stageLabels.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(Array(context.state.stageLabels.enumerated()), id: \.offset) { idx, label in
+                                    let step = idx + 1
+                                    Text(label)
+                                        .font(.system(size: 10, weight: step == context.state.currentStage ? .semibold : .regular))
+                                        .foregroundStyle(step <= context.state.currentStage ? .white : pal.mutedInk.opacity(0.8))
+                                        .frame(maxWidth: .infinity)
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
                     }
                     .padding(.top, 2)
                 }
             } compactLeading: {
-                HStack(spacing: 4) {
-                    SplitChronoEmblem(size: 14, color: accent)
+                HStack(spacing: 5) {
+                    Image(systemName: symbol)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(accent)
                     Text("\(context.state.currentStage)/\(max(1, context.state.totalStages))")
                         .font(.caption2.monospacedDigit().weight(.semibold))
                         .foregroundStyle(Color(red: 0.86, green: 0.88, blue: 0.91))
                 }
             } compactTrailing: {
                 if context.isStale {
-                    Text(context.state.readyTitle)
-                        .font(.caption2.monospacedDigit().weight(.semibold))
+                    Text(context.state.readyShortTitle)
+                        .font(.caption2.weight(.bold))
                         .foregroundStyle(accent)
                 } else {
-                    Text(timerInterval: context.state.startDate...context.state.endDate, countsDown: true)
+                    Text(timerInterval: safeStart...safeEnd, countsDown: true)
                         .font(.caption2.monospacedDigit().weight(.semibold))
                         .foregroundStyle(accent)
-                        .frame(maxWidth: 44, alignment: .trailing)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 54, alignment: .trailing)
                 }
             } minimal: {
-                SplitChronoEmblem(size: 14, color: accent)
+                if context.isStale {
+                    Image(systemName: "envelope.badge.fill")
+                        .font(.caption2)
+                        .foregroundStyle(accent)
+                } else {
+                    ProgressView(timerInterval: safeStart...safeEnd, countsDown: false) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        Image(systemName: symbol)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(accent)
+                    }
+                    .progressViewStyle(.circular)
+                    .tint(accent)
+                }
             }
             .widgetURL(context.attributes.url)
         }
@@ -124,6 +188,8 @@ struct OpenLineLiveActivity: Widget {
 }
 
 private struct LockScreenLiveActivityView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     let state: OpenLineActivityAttributes.ContentState
     let isStale: Bool
     let palette: WidgetStoryPalette
@@ -132,7 +198,7 @@ private struct LockScreenLiveActivityView: View {
         state.integrityPercent < 30 ? palette.critCrimson : palette.accent
     }
 
-    private var statusWord: String {
+    private var fallbackStatusWord: String {
         switch state.integrityPercent {
         case 80...: return "Çok İyi"
         case 55...: return "İyi"
@@ -141,29 +207,59 @@ private struct LockScreenLiveActivityView: View {
         }
     }
 
+    private var resolvedStatusWord: String {
+        state.statusWord.isEmpty ? fallbackStatusWord : state.statusWord
+    }
+
     var body: some View {
+        let symbol = resolvedSymbol(for: state.iconName)
+        let safeStart = min(state.startDate, state.endDate)
+        let safeEnd = max(state.startDate, state.endDate)
+        let metaLine = [
+            state.senderName,
+            "\(state.metricLabel): \(resolvedStatusWord)",
+            state.shortTitle,
+        ].filter { !$0.isEmpty }.joined(separator: " · ")
+
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                SplitChronoEmblem(size: 16, color: activeTint)
+                ZStack {
+                    Circle()
+                        .fill(palette.pillBg)
+                        .frame(width: 26, height: 26)
+                    Image(systemName: symbol)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(activeTint)
+                }
+
                 Text(state.brandTitle)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(palette.mutedInk)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.ink)
                     .lineLimit(1)
+
+                if !state.signalCode.isEmpty {
+                    Text(state.signalCode)
+                        .font(.caption2.monospaced().weight(.semibold))
+                        .foregroundStyle(activeTint)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(palette.pillBg, in: Capsule())
+                }
 
                 Spacer(minLength: 8)
 
                 Group {
                     if isStale {
-                        Text(state.readyTitle)
+                        Text(state.readyShortTitle)
                             .foregroundStyle(palette.platterTint)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Capsule().fill(activeTint))
                     } else {
-                        Text(timerInterval: state.startDate...state.endDate, countsDown: true)
+                        Text(timerInterval: safeStart...safeEnd, countsDown: true)
                             .foregroundStyle(activeTint)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 82)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Capsule().fill(palette.pillBg))
@@ -178,7 +274,7 @@ private struct LockScreenLiveActivityView: View {
                     .foregroundStyle(palette.ink)
                     .lineLimit(2)
 
-                Text("\(state.metricLabel): \(statusWord) · \(state.shortTitle)")
+                Text(metaLine)
                     .font(.caption)
                     .foregroundStyle(palette.mutedInk)
                     .lineLimit(1)
@@ -189,11 +285,11 @@ private struct LockScreenLiveActivityView: View {
                     currentStage: state.currentStage,
                     totalStages: state.totalStages,
                     isReady: isStale,
+                    startDate: safeStart,
+                    endDate: safeEnd,
                     activeColor: activeTint,
                     trackColor: palette.track,
-                    dotRingColor: palette.porcelain,
-                    barHeight: 6,
-                    showMarker: true
+                    barHeight: 6
                 )
 
                 HStack(spacing: 8) {
@@ -210,6 +306,7 @@ private struct LockScreenLiveActivityView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .activityBackgroundTint(palette.platterTint.opacity(reduceTransparency ? 1 : (isLuminanceReduced ? 0.56 : 0.78)))
     }
 }
 
@@ -217,91 +314,40 @@ private struct UberStageProgressBar: View {
     let currentStage: Int
     let totalStages: Int
     let isReady: Bool
+    let startDate: Date
+    let endDate: Date
     let activeColor: Color
     let trackColor: Color
-    let dotRingColor: Color
     let barHeight: CGFloat
-    let showMarker: Bool
 
     var body: some View {
         HStack(spacing: 8) {
             ForEach(1...max(1, totalStages), id: \.self) { step in
-                GeometryReader { geo in
-                    let fillRatio: CGFloat = {
-                        if step < currentStage || (step == currentStage && isReady) {
-                            return 1.0
-                        } else if step == currentStage {
-                            return 0.65
-                        } else {
-                            return 0.0
-                        }
-                    }()
-
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(trackColor)
-                            .frame(height: barHeight)
-
-                        if fillRatio > 0 {
-                            Capsule()
-                                .fill(activeColor)
-                                .frame(width: max(barHeight, geo.size.width * fillRatio), height: barHeight)
-                        }
-
-                        if showMarker && step == currentStage && !isReady {
-                            Circle()
-                                .fill(activeColor)
-                                .frame(width: 10, height: 10)
-                                .overlay(
-                                    Circle()
-                                        .stroke(dotRingColor, lineWidth: 2)
-                                )
-                                .offset(x: max(0, geo.size.width * fillRatio - 5))
-                        }
+                if step < currentStage || (step == currentStage && isReady) {
+                    Capsule()
+                        .fill(activeColor)
+                        .frame(height: barHeight)
+                } else if step == currentStage && startDate < endDate {
+                    ProgressView(timerInterval: startDate...endDate, countsDown: false) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        EmptyView()
                     }
-                    .frame(height: max(barHeight, 10))
+                    .progressViewStyle(.linear)
+                    .tint(activeColor)
+                    .background(trackColor)
+                    .frame(height: barHeight)
+                    .clipShape(Capsule())
+                } else if step == currentStage {
+                    Capsule()
+                        .fill(activeColor.opacity(0.65))
+                        .frame(height: barHeight)
+                } else {
+                    Capsule()
+                        .fill(trackColor)
+                        .frame(height: barHeight)
                 }
-                .frame(height: showMarker ? 10 : barHeight)
             }
         }
-    }
-}
-
-private struct SplitChronoEmblem: View {
-    let size: CGFloat
-    let color: Color
-
-    var body: some View {
-        Canvas { context, canvasSize in
-            let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-            let radius = min(canvasSize.width, canvasSize.height) * 0.39
-            let lineW = max(1.6, size * 0.12)
-
-            var bgRing = Path()
-            bgRing.addEllipse(in: CGRect(
-                x: center.x - radius,
-                y: center.y - radius,
-                width: radius * 2,
-                height: radius * 2
-            ))
-            context.stroke(bgRing, with: .color(color.opacity(0.20)), lineWidth: lineW)
-
-            var splitArc = Path()
-            splitArc.addArc(
-                center: center,
-                radius: radius,
-                startAngle: .degrees(-90),
-                endAngle: .degrees(160),
-                clockwise: false
-            )
-            context.stroke(splitArc, with: .color(color), style: StrokeStyle(lineWidth: lineW, lineCap: .round))
-
-            var hands = Path()
-            hands.move(to: CGPoint(x: center.x, y: center.y - radius * 0.55))
-            hands.addLine(to: center)
-            hands.addLine(to: CGPoint(x: center.x + radius * 0.42, y: center.y + radius * 0.25))
-            context.stroke(hands, with: .color(color), style: StrokeStyle(lineWidth: max(1.4, lineW * 0.85), lineCap: .round, lineJoin: .round))
-        }
-        .frame(width: size, height: size)
     }
 }

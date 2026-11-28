@@ -49,6 +49,7 @@
     "used_callback": { "type": "bool", "default": false },
     "declined_darts": { "type": "bool", "default": false },
     "honest_open_line": { "type": "bool", "default": false },
+    "pressed_again": { "type": "bool", "default": false },
     "walked_home": { "type": "bool", "default": false },
     "gave_keepsake": { "type": "bool", "default": false },
     "warm_goodbye": { "type": "bool", "default": false },

@@ -5,6 +5,9 @@ struct EndingCardView: View {
     let isNegative: Bool
     let title: String
     let summary: String
+    let currentEndingID: String
+    let allEndings: [String: StoryEndingMeta]
+    let unlockedEndings: Set<String>
     let language: AppLanguage
     let fontStyle: AppFontStyle
     let palette: StoryPalette
@@ -14,53 +17,103 @@ struct EndingCardView: View {
     let onRestart: () -> Void
 
     var body: some View {
+        let tr = language == .tr
         let accent = isNegative ? palette.criticalCrimson : palette.accent
+        let discovered = unlockedEndings.union([currentEndingID])
+        let sortedIDs = allEndings.keys.sorted()
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(badgeLabel)
-                    .font(AppTypography.telemetry(size: 12).weight(.semibold))
-                    .foregroundStyle(accent)
+                    .font(AppTypography.telemetry(size: 11.5).weight(.semibold))
+                    .foregroundStyle(palette.keyChosenText)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(accent, in: Capsule())
 
                 Spacer()
+
+                Text(tr ? "HAT SONLANDI" : "LINE ENDED")
+                    .font(AppTypography.telemetry(size: 11))
+                    .foregroundStyle(palette.inkTelemetry)
             }
 
             Text(title)
-                .font(AppTypography.control(style: fontStyle, size: 17, weight: .bold))
+                .font(.system(.title3, design: .serif).weight(.semibold))
                 .foregroundStyle(palette.inkPrimary)
 
             Text(summary)
-                .font(AppTypography.narrative(style: fontStyle, size: 14))
+                .font(AppTypography.narrative(style: fontStyle, size: 14.5))
                 .foregroundStyle(palette.inkHistory)
                 .lineSpacing(4)
 
+            if !sortedIDs.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tr ? "KEŞFEDİLEN SONLAR · \(discovered.count)/\(sortedIDs.count)" : "ENDINGS DISCOVERED · \(discovered.count)/\(sortedIDs.count)")
+                        .font(AppTypography.telemetry(size: 11).weight(.semibold))
+                        .foregroundStyle(palette.inkTelemetry)
+
+                    ForEach(sortedIDs, id: \.self) { endingID in
+                        let isUnlocked = discovered.contains(endingID)
+                        let meta = allEndings[endingID]
+                        HStack(spacing: 8) {
+                            Image(systemName: isUnlocked ? "checkmark.circle.fill" : "lock.fill")
+                                .font(.caption)
+                                .foregroundStyle(isUnlocked ? accent : palette.inkTelemetry.opacity(0.6))
+                            Text(isUnlocked ? (meta?.badge.text(for: language) ?? endingID) : (tr ? "Kilitli Son" : "Locked Ending"))
+                                .font(.caption.weight(endingID == currentEndingID ? .semibold : .regular))
+                                .foregroundStyle(isUnlocked ? palette.inkPrimary : palette.inkTelemetry.opacity(0.75))
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+                .padding(10)
+                .background(palette.wellBg.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
             Button(action: onRestart) {
-                Text(isWatchingAd ? (language == .tr ? "Reklam açılıyor…" : "Opening ad…")
-                    : isPaid ? (language == .tr ? "Yeniden başla" : "Play again")
-                    : (language == .tr ? "Reklam izle ve yeniden başla" : "Watch ad and play again"))
-                    .font(AppTypography.control(style: fontStyle, size: 13.5, weight: .semibold))
+                Text(isWatchingAd ? (tr ? "Reklam açılıyor…" : "Opening ad…")
+                    : isPaid ? (tr ? "Yeniden başla" : "Play again")
+                    : (tr ? "Reklam izle ve yeniden başla" : "Watch ad and play again"))
+                    .font(AppTypography.control(style: fontStyle, size: 14, weight: .semibold))
                     .foregroundStyle(palette.keyChosenText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(accent)
                     )
             }
             .buttonStyle(.plain)
             .disabled(isWatchingAd)
-            .padding(.top, 2)
-            Button(language == .tr ? "Ana menüye dön" : "Main menu", action: onHome)
-                .frame(maxWidth: .infinity, minHeight: 44)
+
+            Button(action: onHome) {
+                Text(tr ? "Ana menüye dön" : "Main menu")
+                    .font(AppTypography.control(style: fontStyle, size: 13.5, weight: .semibold))
+                    .foregroundStyle(palette.inkPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(palette.plateBorder, lineWidth: 1.2)
+                    )
+            }
+            .buttonStyle(.plain)
         }
-        .padding(14)
+        .padding(15)
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(accent, lineWidth: 1.5)
+            shape
+                .fill(
+                    LinearGradient(
+                        colors: [palette.plateTop, palette.plateBottom],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
+                .overlay(
+                    shape.strokeBorder(accent, lineWidth: 1.5)
+                )
+                .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
         )
+        .padding(.top, 8)
     }
 }

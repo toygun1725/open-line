@@ -8,6 +8,7 @@ struct PlannedNotification: Equatable {
     let body: String
     let storyID: String
     let sessionID: String
+    let soundName: String
 }
 
 final class NotificationCoordinator {
@@ -37,7 +38,7 @@ final class NotificationCoordinator {
             .prefix(maxScheduledSlots).sorted { $0.fireDate < $1.fireDate }
     }
 
-    func schedule(_ plans: [[PlannedNotification]], now: Date) {
+    func schedule(_ plans: [[PlannedNotification]], now: Date, isMuted: Bool = false) {
         guard let center else { return }
         center.removeAllPendingNotificationRequests()
         let planned = Self.merge(plans)
@@ -45,7 +46,7 @@ final class NotificationCoordinator {
             let content = UNMutableNotificationContent()
             content.title = item.title
             content.body = item.body
-            content.sound = .default
+            content.sound = isMuted ? nil : UNNotificationSound(named: UNNotificationSoundName(item.soundName))
             content.threadIdentifier = item.storyID
             content.userInfo = ["storyID": item.storyID, "sessionID": item.sessionID]
             // Zero external reply actions: tapping opens Açık Hat directly.
@@ -62,7 +63,8 @@ final class NotificationCoordinator {
         from timeline: [ScheduledEvent],
         language: AppLanguage,
         senderName: String = "Açık Hat",
-        now: Date, storyID: String, sessionID: String
+        now: Date, storyID: String, sessionID: String,
+        theme: StoryThemeID = .warmRose
     ) -> [PlannedNotification] {
         let futureMessages: [(ScheduledEvent, String)] = timeline.compactMap { ev in
             guard ev.fireDate > now else { return nil }
@@ -98,12 +100,14 @@ final class NotificationCoordinator {
             capped = coalesced
         }
 
+        let soundName = theme == .iceBlue ? "notif_ice_blue.wav" : "notif_warm_rose.wav"
         return capped.map { pair in
             PlannedNotification(
                 identifier: "ol_\(storyID)_\(sessionID)_\(pair.0.id.uuidString)",
                 fireDate: pair.0.fireDate,
                 title: senderName,
-                body: pair.1, storyID: storyID, sessionID: sessionID
+                body: pair.1, storyID: storyID, sessionID: sessionID,
+                soundName: soundName
             )
         }
     }

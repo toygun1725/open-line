@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ChronoChassisView: View {
     @Bindable var engine: StoryEngine
+    var canRead = true
     let onHome: () -> Void
     let onSettings: () -> Void
 
@@ -22,6 +23,8 @@ struct ChronoChassisView: View {
                     language: engine.language,
                     storyTitle: engine.activeStory.title.text(for: engine.language),
                     metricLabel: engine.activeStory.metricLabel.text(for: engine.language),
+                    stageLabel: engine.activeStageLabel,
+                    signalCode: engine.activeStory.signalCode,
                     currentStage: engine.activeStageIndex,
                     integrityPercent: engine.integrityPercent,
                     activeDelay: engine.activeDelayEvent,
@@ -29,7 +32,8 @@ struct ChronoChassisView: View {
                     onTapSettings: onSettings
                 )
 
-                ReceiverTimelineView(engine: engine, onHome: onHome)
+                ReceiverTimelineView(engine: engine, canRead: canRead, onHome: onHome)
+                    .id(engine.sessionID)
             }
             .padding(.horizontal, 12)
             .padding(.top, 8)

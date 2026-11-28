@@ -1,6 +1,15 @@
 import Foundation
 import Observation
 
+enum LineInboxState: Equatable {
+    case unstarted
+    case inProgress
+    case awaitingChoice
+    case awaitingGate
+    case waiting(startDate: Date, endDate: Date)
+    case ended
+}
+
 @MainActor
 @Observable
 final class StoryEngine {
@@ -15,6 +24,7 @@ final class StoryEngine {
     private var activityTask: Task<Void, Never>?
     private(set) var sessionID = UUID().uuidString
     private(set) var timeline: [ScheduledEvent] = []
+    private(set) var lastReadMessageIndex: Int?
     private(set) var variables: [String: StoryValue] = [:]
     private(set) var currentTime = Date()
     private(set) var unlockedEndings: Set<String> = []
@@ -51,6 +61,7 @@ final class StoryEngine {
             variables = saved.variables
             unlockedEndings = saved.unlockedEndings
             sessionID = saved.sessionID
+            lastReadMessageIndex = saved.lastReadMessageIndex
             migrateLegacyTimeline(wasFast: saved.isFastModeEnabled)
         }
         if hasStarted { syncClock() }
@@ -100,6 +111,7 @@ final class StoryEngine {
 
     private func beginRun(now: Date) {
         sessionID = UUID().uuidString
+        lastReadMessageIndex = -1
         timeline = []
         currentTime = now
         var vars = story.manifest.variables.mapValues(\.default)
@@ -119,7 +131,7 @@ final class StoryEngine {
         var vars = prompt.stateSnapshot
         applyEffects(choice.effects, to: &vars)
         timeline[timeline.count - 1].chosenOptionIndex = optionIndex
-        profile.sound?.playSwitch()
+        profile.sound?.playOutgoingReply(theme: activeStory.theme)
         profile.haptics?.triggerChoiceTap()
         currentTime = now
         enqueueLookahead(from: choice.target, startTime: now, vars: &vars)
@@ -132,7 +144,11 @@ final class StoryEngine {
     func watchAdAndContinueActBreak(eventID: UUID) async {
         guard let event = timeline.last, event.id == eventID, event.fireDate <= currentTime,
               case .actBreakGate(_, _, _, _, _, false) = event.kind else { return }
-        await performRewardedAction(for: eventID) { clearGate(at: Date()) }
+        await performRewardedAction(for: eventID) {
+            clearGate(at: Date())
+            profile.sound?.playActUnlocked()
+            profile.haptics?.triggerChoiceTap()
+        }
     }
 
     func replay(eventID: UUID) async {
@@ -142,6 +158,55 @@ final class StoryEngine {
             beginRun(now: Date())
             Task { await activities?.end(sessionID: finishedSession) }
         }
+    }
+
+    @discardableResult
+    func skipActiveWait(now: Date = Date()) -> Bool {
+        guard isAllAccessUnlocked, hasStarted,
+              let active = activeDelayEvent,
+              let delayIndex = timeline.firstIndex(where: { $0.id == active.id }),
+              case .delayStart(let spec, let startDate, let endDate) = timeline[delayIndex].kind,
+              endDate > now else { return false }
+
+        let skipped = endDate.timeIntervalSince(now)
+        let delayEvent = timeline[delayIndex]
+        timeline[delayIndex] = ScheduledEvent(
+            id: delayEvent.id,
+            nodeID: delayEvent.nodeID,
+            act: delayEvent.act,
+            fireDate: min(delayEvent.fireDate, now),
+            kind: .delayStart(liveActivity: spec, startDate: min(startDate, now), endDate: now),
+            stateSnapshot: delayEvent.stateSnapshot,
+            chosenOptionIndex: delayEvent.chosenOptionIndex
+        )
+
+        for idx in (delayIndex + 1)..<timeline.count {
+            let old = timeline[idx]
+            var nextKind = old.kind
+            if case .delayStart(let nextSpec, let nextStart, let nextEnd) = old.kind {
+                nextKind = .delayStart(
+                    liveActivity: nextSpec,
+                    startDate: nextStart.addingTimeInterval(-skipped),
+                    endDate: nextEnd.addingTimeInterval(-skipped)
+                )
+            }
+            timeline[idx] = ScheduledEvent(
+                id: old.id,
+                nodeID: old.nodeID,
+                act: old.act,
+                fireDate: old.fireDate.addingTimeInterval(-skipped),
+                kind: nextKind,
+                stateSnapshot: old.stateSnapshot,
+                chosenOptionIndex: old.chosenOptionIndex
+            )
+        }
+
+        profile.sound?.playSkipWait()
+        profile.haptics?.triggerSkipWait()
+        persist()
+        onScheduleChange?()
+        syncClock(now: now)
+        return true
     }
 
     private func performRewardedAction(for eventID: UUID, onEarned: () -> Void) async {
@@ -178,18 +243,64 @@ final class StoryEngine {
         guard hasStarted else { return }
         let previousCount = visibleEvents.count
         currentTime = now
-        if let last = visibleEvents.last {
+        let revealed = visibleEvents
+        if let last = revealed.last {
             variables = last.stateSnapshot
-            if notify && visibleEvents.count > previousCount, case .message = last.kind {
-                profile.sound?.playIncomingMessage()
-                profile.haptics?.triggerSubtleReceive()
-            }
+        }
+        if notify && revealed.count > previousCount {
+            triggerFeedback(for: revealed[previousCount...])
         }
         if let end = visibleEnding, case .ending(let id, _, _) = end.kind,
            unlockedEndings.insert(id).inserted { persist() }
         if isAllAccessUnlocked { clearGate(at: now) }
         syncActivity()
         scheduleNextRevealTick()
+    }
+
+    private func triggerFeedback(for newlyRevealed: ArraySlice<ScheduledEvent>) {
+        var hasMessage = false
+        var maxGlitch = 0
+        var latestHaptic: String?
+        var highestAlert: StoryItem.SystemItem.Severity?
+        var endingNegative: Bool?
+
+        for event in newlyRevealed {
+            switch event.kind {
+            case .message(_, let glitchLevel, let haptic, _):
+                hasMessage = true
+                maxGlitch = max(maxGlitch, glitchLevel)
+                if let haptic { latestHaptic = haptic }
+            case .system(_, let severity) where severity != .info:
+                if severity == .critical || highestAlert == nil || (highestAlert == .success && severity == .warning) {
+                    highestAlert = severity
+                }
+            case .ending(let endingId, _, _):
+                endingNegative = activeStory.endings[endingId]?.isNegative ?? false
+            default:
+                break
+            }
+        }
+
+        if hasMessage {
+            profile.sound?.playIncomingMessage(theme: activeStory.theme, glitchLevel: maxGlitch)
+            if latestHaptic == "pulse" {
+                profile.haptics?.triggerHeartbeatPulse()
+            } else if latestHaptic == "warning" || maxGlitch >= 2 {
+                profile.haptics?.triggerWarning()
+            } else {
+                profile.haptics?.triggerIncomingMessage(theme: activeStory.theme)
+            }
+        } else if let highestAlert {
+            profile.sound?.playSystemAlert(severity: highestAlert)
+            if highestAlert == .critical || highestAlert == .warning {
+                profile.haptics?.triggerWarning()
+            }
+        }
+
+        if let endingNegative {
+            profile.sound?.playEnding(isNegative: endingNegative)
+            profile.haptics?.triggerEnding(isNegative: endingNegative)
+        }
     }
 
     func prepareForBackground() {
@@ -214,6 +325,8 @@ final class StoryEngine {
                     integrityPercent: self.integrityPercent, themeID: self.activeStory.theme.rawValue,
                     brandTitle: self.activeStory.title.text(for: self.language),
                     metricLabel: self.activeStory.metricLabel.text(for: self.language),
+                    senderName: self.activeStory.senderName.text(for: self.language),
+                    signalCode: self.activeStory.signalCode,
                     storyID: self.activeStory.id, sessionID: session, language: self.language)
             } else {
                 await self.activities?.end(sessionID: session)
@@ -222,6 +335,13 @@ final class StoryEngine {
     }
     var visibleEvents: [ScheduledEvent] {
         timeline.filter { $0.fireDate <= currentTime }
+    }
+
+    func markRead(through index: Int) {
+        guard index > (lastReadMessageIndex ?? -1), timeline.indices.contains(index),
+              case .message = timeline[index].kind, timeline[index].fireDate <= currentTime else { return }
+        lastReadMessageIndex = index
+        persist()
     }
 
     var isSenderTyping: Bool {
@@ -256,6 +376,41 @@ final class StoryEngine {
 
     var integrityPercent: Int {
         max(0, min(100, variables[activeStory.metricVar]?.intValue ?? 100))
+    }
+
+    var unreadMessageCount: Int {
+        guard hasStarted else { return 0 }
+        let cursor = lastReadMessageIndex ?? -1
+        return visibleEvents.indices.reduce(into: 0) { count, index in
+            if index > cursor, case .message = visibleEvents[index].kind {
+                count += 1
+            }
+        }
+    }
+
+    var activeStageLabel: String {
+        let labels = activeStory.stageLabels
+        guard !labels.isEmpty else { return "" }
+        let idx = max(0, min(labels.count - 1, activeStageIndex - 1))
+        return labels[idx].text(for: language)
+    }
+
+    var inboxState: LineInboxState {
+        guard hasStarted else { return .unstarted }
+        if visibleEnding != nil { return .ended }
+        if let delay = activeDelayEvent,
+           case .delayStart(_, let startDate, let endDate) = delay.kind {
+            return .waiting(startDate: startDate, endDate: endDate)
+        }
+        if let last = visibleEvents.last {
+            if case .choicePrompt = last.kind, last.chosenOptionIndex == nil {
+                return .awaitingChoice
+            }
+            if case .actBreakGate(_, _, _, _, _, false) = last.kind {
+                return .awaitingGate
+            }
+        }
+        return .inProgress
     }
 
     private func enqueueLookahead(from startNodeID: String, startTime: Date, vars: inout [String: StoryValue]) {
@@ -468,7 +623,7 @@ final class StoryEngine {
             isFastModeEnabled: false,
             isMuted: profile.isMuted,
             unlockedEndings: unlockedEndings,
-            sessionID: sessionID
+            sessionID: sessionID, lastReadMessageIndex: lastReadMessageIndex
         )
         store.save(state, storyID: activeStory.id)
     }

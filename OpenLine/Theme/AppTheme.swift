@@ -36,6 +36,11 @@ struct StoryPalette {
 
     let criticalCrimson: Color
 
+    let allowsIntegrityErosion: Bool
+    let bubbleOuterRadius: CGFloat
+    let bubbleInnerRadius: CGFloat
+    let usesEditorialSystemRow: Bool
+
     static let iceBlue = StoryPalette(
         chassisTop: Color(red: 0.929, green: 0.961, blue: 0.988),      // #EDF5FC
         chassisMid: Color(red: 0.878, green: 0.925, blue: 0.969),      // #E0ECF7
@@ -62,7 +67,11 @@ struct StoryPalette {
         keyChosenSkirt: Color(red: 0.031, green: 0.149, blue: 0.251),
         keyChosenText: Color(red: 0.969, green: 0.988, blue: 1.000),
         keyStoneText: Color(red: 0.235, green: 0.329, blue: 0.420),
-        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165)
+        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165),
+        allowsIntegrityErosion: true,
+        bubbleOuterRadius: 12,
+        bubbleInnerRadius: 4,
+        usesEditorialSystemRow: false
     )
 
     static let warmRose = StoryPalette(
@@ -91,7 +100,11 @@ struct StoryPalette {
         keyChosenSkirt: Color(red: 0.349, green: 0.075, blue: 0.141),
         keyChosenText: Color(red: 1.000, green: 0.980, blue: 0.984),
         keyStoneText: Color(red: 0.388, green: 0.267, blue: 0.298),
-        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165)
+        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165),
+        allowsIntegrityErosion: false,
+        bubbleOuterRadius: 18,
+        bubbleInnerRadius: 6,
+        usesEditorialSystemRow: true
     )
 
     static func palette(for theme: StoryThemeID) -> StoryPalette {

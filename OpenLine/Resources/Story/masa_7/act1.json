@@ -346,7 +346,7 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 2400,
+        "seconds": 3300,
         "target": "act1_restroom_check",
         "liveActivity": {
           "phase": "lunch_starters",
@@ -691,7 +691,7 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 3600,
+        "seconds": 4800,
         "target": "act1_pub_door_spot",
         "liveActivity": {
           "phase": "stroll_to_pub",

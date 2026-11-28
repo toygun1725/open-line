@@ -1,0 +1,51 @@
+.review {
+  --panel: #faf8f3; --ink: #272527; --muted: #625e60; --wine: #7b3248; --edge: #d4cfc8;
+  background: #edeae4; color: var(--ink); color-scheme: light;
+  display: grid; grid-template-columns: minmax(160px, 220px) minmax(330px, 1fr) minmax(250px, 340px);
+  grid-template-rows: auto 1fr; align-content: start; justify-items: stretch; align-items: start;
+  gap: 20px clamp(14px, 3vw, 52px); padding: 16px clamp(16px, 4vw, 70px) 28px;
+  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+.review .tools, .review .wallpaper-tools { display: none; }
+.review .phone { grid-column: 2; grid-row: 2; justify-self: center; color: #f7f4ed; color-scheme: dark; width: min(392px,100%); height: min(790px, calc(100svh - 110px)); }
+.review .phone.chat { color: #341e29; color-scheme: light; }
+.review .phone.icechat { color: #172a38; }
+.review .phone, .review .phone * { cursor: crosshair; }
+.review .review-head { grid-column: 1 / -1; grid-row: 1; display:flex; align-items:baseline; justify-content:space-between; gap:16px; border-bottom:1px solid var(--edge); padding:8px 0 14px; }
+.review-head h1 { margin:0; font:400 clamp(24px,3vw,36px)/1.15 Lora, Georgia, serif; letter-spacing:-.035em; }
+.review-head select, .review-nav select { background:var(--panel); border:1px solid var(--edge); border-radius:6px; padding:7px; }
+.review-nav { grid-column:1; grid-row:2; }
+.review-nav select { display:none; width:100%; }
+.review-nav h2, .review-side h2 { font-size:18px; line-height:1.2; margin:0 0 14px; }
+.review-nav h3 { color:var(--muted); font-size:13px; margin:16px 0 4px; }
+.review-nav button { text-align:left; width:100%; padding:6px 10px; border-radius:5px; }
+.review-nav button[aria-current="page"] { background:#e2cfd4; color:#5a2033; font-weight:650; }
+.review-side { grid-column:3; grid-row:2; background:var(--panel); border:1px solid var(--edge); padding:18px; border-radius:12px; min-width:0; }
+.review-side p { font-size:14px; color:var(--muted); margin:6px 0 12px; }
+.review-side textarea { box-sizing:border-box; width:100%; border:1px solid #a49a98; border-radius:6px; padding:9px; font:inherit; color:inherit; background:white; resize:vertical; min-height:88px; }
+.review-side .primary { color:white; background:var(--wine); padding:8px 16px; border-radius:6px; }
+.review-side button:disabled { opacity:.5; }
+.review-side .secondary { text-decoration:underline; text-underline-offset:3px; padding:8px 4px; color:var(--wine); }
+.review-side ol { margin:0; padding:0; list-style:none; }
+.review-side li { padding:10px 0; border-top:1px solid var(--edge); overflow-wrap:anywhere; }
+.review-side li button:first-child { text-align:left; display:block; width:100%; white-space:pre-wrap; padding:0; }
+.review-side h3 { font-size:16px; margin:22px 0 8px; }
+.review-side footer { border-top:1px solid var(--edge); margin-top:14px; padding-top:5px; }
+.review-side [role=status]:empty { display:none; }
+.review .pins { position:absolute; inset:0; z-index:4; overflow:hidden; pointer-events:none; }
+.review .pin { pointer-events:auto; position:absolute; transform:translate(-50%,-50%); min-width:25px; height:25px; border-radius:16px; background:#762d43; border:2px solid white; color:white; box-shadow:0 2px 5px #24141a80; font:600 12px system-ui; cursor:pointer; }
+.review .pin.draft { background:#223f50; }
+@media(max-width:940px) {
+  .review { grid-template-columns:minmax(280px,1fr) minmax(235px,320px); gap:14px 20px; }
+  .review-nav { grid-column:1 / -1; grid-row:2; }
+  .review-nav h2,.review-nav .scene-list { display:none; }
+  .review-nav select { display:block; }
+  .review .phone { grid-column:1; grid-row:3; }
+  .review-side { grid-column:2; grid-row:3; }
+}
+@media(max-width:630px) {
+  .review { display:flex; flex-direction:column; align-items:stretch; padding:12px; gap:10px; }
+  .review .review-head { order:0; } .review-nav { order:1; } .review .phone { order:2; align-self:center; }
+  .review .phone, .review .phone.chat { height:min(660px,72svh); border-radius:30px; min-height:300px; }
+  .review-side { order:3; }
+}
