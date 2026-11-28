@@ -55,11 +55,19 @@ jobs:
           DEST=$(xcrun simctl list devices available | sed -nE 's/^ *iPhone [^()]* \(([A-F0-9-]+)\).*/platform=iOS Simulator,id=\1/p' | head -n 1)
           : "${DEST:?No available iPhone simulator}"
           echo "Using simulator destination: $DEST"
+          set +e
           xcodebuild test \
             -project OpenLine.xcodeproj \
             -scheme OpenLine \
             -destination "$DEST" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcodebuild-test.log"
+          STATUS=${PIPESTATUS[0]}
+          if [[ $STATUS -ne 0 ]]; then
+            grep -E "error:|failed|XCTAssert|Fatal error|Crash" "$RUNNER_TEMP/xcodebuild-test.log" | head -n 9 | while IFS= read -r line; do
+              echo "::error::${line:0:700}"
+            done
+            exit $STATUS
+          fi
 
       - name: Install Apple Distribution certificate and profiles
         id: signing

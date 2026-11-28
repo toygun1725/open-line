@@ -121,15 +121,21 @@ private struct OpenLineRoot: View {
                     pendingPaywall = true
                     settings = false
                 },
-                onResetActiveLine: targetLine == nil ? nil : {
-                    targetLine?.resetLine()
-                    directory.home()
-                    directory.scheduleNotifications()
-                }
+                onResetActiveLine: resetHandler(for: targetLine)
             )
         }
         .sheet(isPresented: $profile.showPaywallSheet, onDismiss: directory.finishPaywall) {
             AllAccessPaywallSheetView(profile: profile)
+        }
+    }
+
+    @MainActor
+    private func resetHandler(for line: StoryEngine?) -> (() -> Void)? {
+        guard let line else { return nil }
+        return {
+            line.resetLine()
+            directory.home()
+            directory.scheduleNotifications()
         }
     }
 }
