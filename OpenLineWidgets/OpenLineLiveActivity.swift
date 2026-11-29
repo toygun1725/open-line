@@ -121,8 +121,8 @@ struct OpenLineLiveActivity: Widget {
                             startDate: safeStart,
                             endDate: safeEnd,
                             activeColor: accent,
-                            trackColor: Color(red: 0.220, green: 0.220, blue: 0.232),
-                            barHeight: 4
+                            trackColor: accent.opacity(0.16),
+                            barHeight: 5
                         )
 
                         if !context.state.stageLabels.isEmpty {
@@ -284,8 +284,8 @@ private struct LockScreenLiveActivityView: View {
                     startDate: safeStart,
                     endDate: safeEnd,
                     activeColor: activeTint,
-                    trackColor: palette.track,
-                    barHeight: 6
+                    trackColor: activeTint.opacity(0.14),
+                    barHeight: 7
                 )
 
                 HStack(spacing: 8) {
@@ -316,38 +316,13 @@ private struct UberStageProgressBar: View {
     let trackColor: Color
     let barHeight: CGFloat
 
-    private var dotSize: CGFloat {
-        barHeight >= 6 ? 10 : 8
-    }
-
-    private var timerFraction: CGFloat {
-        let total = endDate.timeIntervalSince(startDate)
-        guard total > 0 else { return 0.5 }
-        let elapsed = Date().timeIntervalSince(startDate)
-        return min(max(CGFloat(elapsed / total), 0.06), 0.94)
-    }
-
-    private var progressDot: some View {
-        Circle()
-            .fill(activeColor)
-            .shadow(color: activeColor.opacity(0.65), radius: 3)
-            .frame(width: dotSize, height: dotSize)
-    }
-
     var body: some View {
         HStack(spacing: 8) {
             ForEach(1...max(1, totalStages), id: \.self) { step in
-                if step < currentStage {
+                if step < currentStage || (step == currentStage && isReady) {
                     Capsule()
                         .fill(activeColor)
                         .frame(height: barHeight)
-                } else if step == currentStage && isReady {
-                    Capsule()
-                        .fill(activeColor)
-                        .frame(height: barHeight)
-                        .overlay(alignment: .trailing) {
-                            progressDot
-                        }
                 } else if step == currentStage && startDate < endDate {
                     ProgressView(timerInterval: startDate...endDate, countsDown: false) {
                         EmptyView()
@@ -359,19 +334,10 @@ private struct UberStageProgressBar: View {
                     .background(trackColor)
                     .frame(height: barHeight)
                     .clipShape(Capsule())
-                    .overlay {
-                        GeometryReader { geo in
-                            progressDot
-                                .position(x: geo.size.width * timerFraction, y: geo.size.height / 2)
-                        }
-                    }
                 } else if step == currentStage {
                     Capsule()
                         .fill(activeColor.opacity(0.65))
                         .frame(height: barHeight)
-                        .overlay(alignment: .trailing) {
-                            progressDot
-                        }
                 } else {
                     Capsule()
                         .fill(trackColor)

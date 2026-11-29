@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an interactive HTML preview for Live Activity progress-bar dot styles."""
+"""Build an interactive HTML preview for Live Activity progress bar thickness and contrast."""
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -10,7 +10,7 @@ HTML = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Line · Live Activity İlerleme Noktası Önizleme</title>
+<title>Open Line · Live Activity Çubuk Kontrast Önizleme</title>
 <style>
   :root {
     --bg: #08090d;
@@ -18,7 +18,6 @@ HTML = """<!DOCTYPE html>
     --border: #252836;
     --text: #f3f4f6;
     --dim: #9ca3af;
-    --accent: #F0B4BB;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -71,8 +70,10 @@ HTML = """<!DOCTYPE html>
     font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
     background: rgba(52, 199, 89, 0.14); color: #34c759; text-transform: uppercase;
   }
+  .badge.current {
+    background: rgba(156, 163, 175, 0.16); color: #cbd5e1;
+  }
 
-  /* iOS Lock Screen Live Activity Mock */
   .la-widget {
     border-radius: 24px;
     padding: 16px 18px 15px;
@@ -99,137 +100,88 @@ HTML = """<!DOCTYPE html>
   .la-timer-label { font-size: 11px; color: rgba(255,255,255,0.65); }
   .la-timer { font-size: 20px; font-weight: 700; color: #F0B4BB; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .la-widget.ice .la-timer { color: #9BCBE7; }
+  .la-msg { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 14px; letter-spacing: -0.2px; }
 
-  .la-msg {
-    font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 14px;
-    letter-spacing: -0.2px;
-  }
-
-  /* 4-Stage Progress Bar */
   .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .stage-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .track {
-    width: 100%; height: 6px; border-radius: 999px;
-    background: rgba(240, 180, 187, 0.24); position: relative; overflow: visible;
+    width: 100%; border-radius: 999px; position: relative; overflow: hidden;
   }
-  .la-widget.ice .track { background: rgba(155, 203, 231, 0.24); }
-  .fill {
-    height: 100%; border-radius: 999px; background: #F0B4BB; position: relative;
-  }
-  .la-widget.ice .fill { background: #9BCBE7; }
+  .fill { height: 100%; border-radius: 999px; }
   .stage-lbl { font-size: 11px; color: rgba(255,255,255,0.58); }
   .stage-lbl.active { color: #fff; font-weight: 600; }
 
-  /* Progress Tip Dots */
-  .dot {
-    position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    pointer-events: none;
-  }
-  .dot-solid {
-    background: #F0B4BB;
-    box-shadow: 0 0 8px rgba(240, 180, 187, 0.7);
-  }
-  .la-widget.ice .dot-solid {
-    background: #9BCBE7;
-    box-shadow: 0 0 8px rgba(155, 203, 231, 0.7);
-  }
-  .dot-ring {
-    background: #ffffff;
-    border: 2.5px solid #F0B4BB;
-    box-shadow: 0 1px 6px rgba(0,0,0,0.45);
-  }
-  .la-widget.ice .dot-ring {
-    border-color: #9BCBE7;
-  }
-  .dot-contrast {
-    background: #E11D48;
-    border: 1.5px solid #ffd8dd;
-    box-shadow: 0 0 10px rgba(225, 29, 72, 0.65);
-  }
-  .la-widget.ice .dot-contrast {
-    background: #0EA5E9;
-    border: 1.5px solid #e0f2fe;
-    box-shadow: 0 0 10px rgba(14, 165, 233, 0.65);
-  }
-  .dot-halo {
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(240, 180, 187, 0.45), 0 0 10px rgba(240, 180, 187, 0.75);
-  }
-  .la-widget.ice .dot-halo {
-    box-shadow: 0 0 0 3px rgba(155, 203, 231, 0.45), 0 0 10px rgba(155, 203, 231, 0.75);
-  }
-
-  .note {
-    margin-top: 24px; text-align: center; font-size: 12px; color: var(--dim); line-height: 1.6;
-  }
+  .note { margin-top: 24px; text-align: center; font-size: 12px; color: var(--dim); line-height: 1.6; }
 </style>
 </head>
 <body>
   <div class="header">
-    <div class="label">Open Line · Live Activity İlerleme Çubuğu</div>
-    <h1>İlerleme Ucunda Nokta Seçenekleri</h1>
-    <p class="sub">Çizgi kalınlığı <strong>6 pt</strong>. Aşağıdaki 4 farklı nokta stilini boyut ve ilerleme yüzdesini kaydırarak hem Masa 7 hem Kuzey Sırtı için test edebilirsiniz.</p>
+    <div class="label">Open Line · Live Activity Çubuk Kontrastı</div>
+    <h1>Noktasız Temiz Çubuk Seçenekleri</h1>
+    <p class="sub">İlerleme noktası kaldırıldığında çubuğun daha net okunması için 4 farklı kalınlık ve kontrast seçeneği. Seçtiğiniz numarayı yazmanız yeterli.</p>
   </div>
 
   <div class="controls">
     <button class="pill active" id="btnRose" onclick="setTheme('rose')">☕ Masa 7</button>
     <button class="pill ice" id="btnIce" onclick="setTheme('ice')">🏔️ Kuzey Sırtı</button>
     <div class="slider-wrap">
-      <span>Nokta Boyutu:</span>
-      <input type="range" id="dotSize" min="8" max="14" value="10">
-      <strong id="dotSizeTxt">10 pt</strong>
-    </div>
-    <div class="slider-wrap">
       <span>İlerleme:</span>
-      <input type="range" id="prog" min="12" max="92" value="78">
-      <strong id="progTxt">78%</strong>
+      <input type="range" id="prog" min="10" max="95" value="42">
+      <strong id="progTxt">42%</strong>
     </div>
   </div>
 
   <div class="grid" id="grid"></div>
 
-  <p class="note">Beğendiğiniz seçeneği (1, 2, 3 veya 4) ve nokta boyutunu (örn. "1 iyi, 10 pt") yazmanız yeterli.</p>
+  <p class="note">Beğendiğiniz seçeneği (1, 2, 3 veya 4) yazın; Live Activity'de noktayı kaldırıp seçtiğiniz kontrastı uygulayayım.</p>
 
 <script>
 const OPTIONS = [
   {
-    id: 'solid',
-    num: 1,
-    title: '1 · Aynı Renk Yumuşak Nokta',
-    desc: 'Çubukla aynı tema renginde, hafif parıltılı temiz nokta.',
-    dotClass: 'dot-solid',
+    id: 'current',
+    title: '1 · Mevcut (6 pt · %24 iz)',
+    desc: 'Şu anki kalınlık ve arka plan izi (kıyaslama için).',
+    height: 6,
+    trackOpacity: 0.24,
+    border: 'none',
+    glow: 'none',
+    badge: 'Mevcut',
+    badgeClass: 'current',
+  },
+  {
+    id: 'balanced',
+    title: '2 · Dengeli Kontrast (7 pt · %14 iz)',
+    desc: 'Biraz daha tok çubuk, daha koyu arka iz — tek bakışta net ayrım.',
+    height: 7,
+    trackOpacity: 0.14,
+    border: 'none',
+    glow: 'none',
     badge: 'Önerilen',
+    badgeClass: '',
   },
   {
-    id: 'ring',
-    num: 2,
-    title: '2 · Beyaz Merkezli Halka',
-    desc: 'İçi beyaz, dışı tema renginde çerçeveli — yüksek kontrast.',
-    dotClass: 'dot-ring',
+    id: 'high',
+    title: '3 · Yüksek Kontrast (7 pt · %9 iz + ince çerçeve)',
+    desc: 'Koyu iç iz + hafif kenarlık sayesinde dolan kısım çok belirgin.',
+    height: 7,
+    trackOpacity: 0.09,
+    border: '1px solid rgba(255,255,255,0.14)',
+    glow: 'none',
   },
   {
-    id: 'contrast',
-    num: 3,
-    title: '3 · Koyu Vurgu Noktası',
-    desc: 'Çizdiğiniz örnekteki gibi belirgin kızıl / parlak mavi vurgu.',
-    dotClass: 'dot-contrast',
-  },
-  {
-    id: 'halo',
-    num: 4,
-    title: '4 · Işıklı Hale (Glow)',
-    desc: 'Beyaz çekirdek etrafında yarı saydam tema rengi halesi.',
-    dotClass: 'dot-halo',
+    id: 'glow',
+    title: '4 · Kalın & Parlak (8 pt · %15 iz + hafif ışık)',
+    desc: 'En kalın ve dolgun çubuk görünümü.',
+    height: 8,
+    trackOpacity: 0.15,
+    border: 'none',
+    glow: '0 0 8px rgba(240,180,187,0.35)',
   },
 ];
 
 let theme = 'rose';
-let selected = 'solid';
-let dotSize = 10;
-let progress = 78;
+let selected = 'balanced';
+let progress = 42;
 
 function setTheme(t) {
   theme = t;
@@ -240,12 +192,14 @@ function setTheme(t) {
 
 function render() {
   const isIce = theme === 'ice';
+  const accent = isIce ? '#9BCBE7' : '#F0B4BB';
+  const rgb = isIce ? '155, 203, 231' : '240, 180, 187';
   const labels = isIce ? ['Barınak', 'Geçit', 'İstasyon', 'Kurtarma'] : ['Masa 7', 'Kahve', 'Pub', 'Dönüş'];
   const title = isIce ? 'Kuzey Sırtı' : 'Masa 7';
   const sub = isIce ? 'Emre · Durum: İyi' : 'Atacan · Ortam: İyi';
-  const timerLbl = isIce ? 'Tırmanış sürüyor' : 'Masada kalıyorlar';
-  const msg = isIce ? 'Emre rüzgâra karşı ilerliyor' : 'Atacan ile Simay sohbeti uzattı';
-  const icon = isIce ? '🏔️' : '☕';
+  const timerLbl = isIce ? 'Tırmanış sürüyor' : 'Masada yemek';
+  const msg = isIce ? 'Emre rüzgâra karşı ilerliyor' : 'Atacan ile Simay siparişi veriyor';
+  const icon = isIce ? '🏔️' : '🍴';
 
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
@@ -255,13 +209,16 @@ function render() {
     card.className = 'option-card' + (opt.id === selected ? ' selected' : '');
     card.onclick = () => { selected = opt.id; render(); };
 
+    const trackBg = `rgba(${rgb}, ${opt.trackOpacity})`;
+    const glow = opt.glow !== 'none' ? `0 0 8px rgba(${rgb}, 0.38)` : 'none';
+
     card.innerHTML = `
       <div class="option-head">
         <div>
           <div class="option-title">${opt.title}</div>
           <div class="option-desc">${opt.desc}</div>
         </div>
-        ${opt.badge ? `<span class="badge">${opt.badge}</span>` : ''}
+        ${opt.badge ? `<span class="badge ${opt.badgeClass || ''}">${opt.badge}</span>` : ''}
       </div>
       <div class="la-widget ${isIce ? 'ice' : ''}">
         <div class="la-top">
@@ -274,28 +231,27 @@ function render() {
           </div>
           <div class="la-right">
             <div class="la-timer-label">${timerLbl}</div>
-            <div class="la-timer">4:46</div>
+            <div class="la-timer">15:47</div>
           </div>
         </div>
         <div class="la-msg">${msg}</div>
         <div class="stages">
           <div class="stage-col">
-            <div class="track"><div class="fill" style="width:100%"></div></div>
-            <span class="stage-lbl">${labels[0]}</span>
-          </div>
-          <div class="stage-col">
-            <div class="track">
-              <div class="fill" style="width:${progress}%"></div>
-              <span class="dot ${opt.dotClass}" style="left:${progress}%; width:${dotSize}px; height:${dotSize}px;"></span>
+            <div class="track" style="height:${opt.height}px;background:${trackBg};border:${opt.border}">
+              <div class="fill" style="width:${progress}%;background:${accent};box-shadow:${glow}"></div>
             </div>
-            <span class="stage-lbl active">${labels[1]}</span>
+            <span class="stage-lbl active">${labels[0]}</span>
           </div>
           <div class="stage-col">
-            <div class="track"></div>
+            <div class="track" style="height:${opt.height}px;background:${trackBg};border:${opt.border}"></div>
+            <span class="stage-lbl">${labels[1]}</span>
+          </div>
+          <div class="stage-col">
+            <div class="track" style="height:${opt.height}px;background:${trackBg};border:${opt.border}"></div>
             <span class="stage-lbl">${labels[2]}</span>
           </div>
           <div class="stage-col">
-            <div class="track"></div>
+            <div class="track" style="height:${opt.height}px;background:${trackBg};border:${opt.border}"></div>
             <span class="stage-lbl">${labels[3]}</span>
           </div>
         </div>
@@ -304,12 +260,6 @@ function render() {
     grid.appendChild(card);
   });
 }
-
-document.getElementById('dotSize').addEventListener('input', e => {
-  dotSize = Number(e.target.value);
-  document.getElementById('dotSizeTxt').textContent = dotSize + ' pt';
-  render();
-});
 
 document.getElementById('prog').addEventListener('input', e => {
   progress = Number(e.target.value);
