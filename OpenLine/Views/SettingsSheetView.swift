@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsSheetView: View {
     @Bindable var profile: PlayerProfile
     var activeLineTitle: String? = nil
+    var activeLineTheme: StoryThemeID = .warmRose
     var onOpenPaywall: () -> Void = {}
     var onResetActiveLine: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
@@ -24,7 +25,7 @@ struct SettingsSheetView: View {
                         ForEach(AppFontStyle.allCases) { style in Text(style.title(for: profile.language)).tag(style) }
                     }
                     Text(tr ? "Merhaba, mesajım ulaştı mı?" : "Hello, did my message reach you?")
-                        .font(AppTypography.narrative(style: profile.fontStyle, size: 16))
+                        .font(AppTypography.narrative(style: profile.resolvedMessageFont(for: activeLineTheme), size: profile.chatTextSize.pointSize))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(9)
                         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
@@ -32,12 +33,15 @@ struct SettingsSheetView: View {
                         ForEach(ReplyFontStyle.allCases) { style in Text(style.title(for: profile.language)).tag(style) }
                     }
                     Text(tr ? "Biraz bekle, buradayım." : "Give it a moment. I'm here.")
-                        .font(AppTypography.reply(style: profile.replyFontStyle))
+                        .font(AppTypography.reply(style: profile.replyFontStyle, size: profile.chatTextSize.pointSize))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(9)
                         .background(Color.white.opacity(0.08),
                                     in: UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10,
                                                               bottomTrailingRadius: 10, topTrailingRadius: 4))
+                    Picker(tr ? "Yazı tipi boyutu" : "Font size", selection: $profile.chatTextSize) {
+                        ForEach(ChatTextSize.allCases) { size in Text(size.title(for: profile.language)).tag(size) }
+                    }
                     Toggle(tr ? "Ses efektleri" : "Sound effects", isOn: Binding(get: { !profile.isMuted }, set: { profile.isMuted = !$0 }))
                     Toggle(tr ? "Titreşim" : "Haptics", isOn: Binding(get: { !profile.isHapticsMuted }, set: { profile.isHapticsMuted = !$0 }))
                 }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))

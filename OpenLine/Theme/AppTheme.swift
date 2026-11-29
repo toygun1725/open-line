@@ -198,20 +198,23 @@ enum AppColors {
 }
 
 enum AppTypography {
-    static func reply(style: ReplyFontStyle) -> Font {
+    static func reply(style: ReplyFontStyle, size: CGFloat = 16) -> Font {
         switch style {
-        case .serif: return .system(.subheadline, design: .serif).weight(.semibold)
-        case .sans: return .subheadline.weight(.medium)
-        case .mono: return .system(.subheadline, design: .monospaced).weight(.medium)
+        case .plusJakarta:
+            return safeCustomFont(name: "PlusJakartaSans-Regular", size: size)?.weight(.semibold)
+                ?? .system(size: size, weight: .semibold)
+        case .serif: return .system(size: size, weight: .semibold, design: .serif)
+        case .sans: return .system(size: size, weight: .medium)
+        case .mono: return .system(size: size, weight: .medium, design: .monospaced)
         default:
-            guard let added = style.additionalFont else { return .subheadline }
-            return .custom(added.postScriptName, size: 15, relativeTo: .subheadline)
+            guard let added = style.additionalFont else { return .system(size: size) }
+            return safeCustomFont(name: added.postScriptName, size: size) ?? .system(size: size)
         }
     }
 
     static func narrative(style: AppFontStyle, size: CGFloat = 15, medium: Bool = false) -> Font {
         switch style {
-        case .editorial:
+        case .automatic, .editorial:
             let psName = medium ? "IBMPlexSerif-Medium" : "IBMPlexSerif-Regular"
             return safeCustomFont(name: psName, size: size) ?? .system(size: size, weight: medium ? .medium : .regular, design: .serif)
         case .typewriter:

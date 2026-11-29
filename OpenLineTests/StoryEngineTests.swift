@@ -342,4 +342,28 @@ final class StoryEngineTests: XCTestCase {
         XCTAssertNotEqual(dayWarm.plateTop, nightWarm.plateTop)
         XCTAssertNotEqual(dayWarm.wellBg, nightWarm.wellBg)
     }
+
+    func testReplyFontAndChatTextSizeDefaultsAndPersistence() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let hub = try directory(root)
+        XCTAssertEqual(hub.profile.fontStyle, .automatic)
+        XCTAssertEqual(hub.lines[0].fontStyle, .editorial)
+        XCTAssertEqual(hub.lines[1].fontStyle, .plexMono)
+        XCTAssertEqual(hub.profile.replyFontStyle, .plusJakarta)
+        XCTAssertEqual(hub.profile.chatTextSize, .normal)
+        XCTAssertEqual(hub.profile.chatTextSize.pointSize, 16)
+
+        hub.profile.fontStyle = .manrope
+        hub.profile.replyFontStyle = .manrope
+        hub.profile.chatTextSize = .large
+
+        let reloaded = try directory(root)
+        XCTAssertEqual(reloaded.profile.fontStyle, .manrope)
+        XCTAssertEqual(reloaded.lines[0].fontStyle, .manrope)
+        XCTAssertEqual(reloaded.lines[1].fontStyle, .manrope)
+        XCTAssertEqual(reloaded.profile.replyFontStyle, .manrope)
+        XCTAssertEqual(reloaded.profile.chatTextSize, .large)
+        XCTAssertEqual(reloaded.profile.chatTextSize.pointSize, 18)
+    }
 }

@@ -6,7 +6,8 @@ const isChatNight = (now = previewNow()) => {
   const h = typeof previewHour === "number" ? previewHour : new Date(now).getHours();
   return h >= 19 || h < 7;
 };
-const blank = () => ({ lang: "tr", paid: false, muted: false, font: "serif", replyFont: "serif", wallpaper: "open_line", unlockedWallpapers: [], runs: {} });
+const TEXT_SIZE_MAP = { small: 14, normal: 16, large: 18, extraLarge: 20 };
+const blank = () => ({ lang: "tr", paid: false, muted: false, font: "auto", replyFont: "plusJakarta", textSize: "normal", wallpaper: "open_line", unlockedWallpapers: [], runs: {} });
 const isWallpaperUnlocked = (id) => id === "open_line" || state.paid || (state.unlockedWallpapers || []).includes(id);
 function readSave() {
   try {
@@ -63,10 +64,21 @@ function sound(src, vol = 0.3) {
     a.play().catch(() => {});
   }
 }
+let warmRoseBurstCount = 0;
+let lastWarmRoseAt = 0;
 function playIncomingCue(theme, glitchLevel = 0) {
   const pool = (theme === "ice_blue" ? SOUNDS.iceIn : SOUNDS.warmIn) || [];
-  const filtered = pool.length > 1 ? pool.filter((s) => s !== lastSoundByTheme[theme]) : pool;
-  const pick = filtered[Math.floor(Math.random() * filtered.length)] || CLICK;
+  let pick = CLICK;
+  if (theme !== "ice_blue" && pool.length >= 2) {
+    const nowMs = Date.now();
+    if (nowMs - lastWarmRoseAt > 6000) warmRoseBurstCount = 0;
+    lastWarmRoseAt = nowMs;
+    warmRoseBurstCount += 1;
+    pick = warmRoseBurstCount <= 2 ? pool[0] : pool[1];
+  } else {
+    const filtered = pool.length > 1 ? pool.filter((s) => s !== lastSoundByTheme[theme]) : pool;
+    pick = filtered[Math.floor(Math.random() * filtered.length)] || CLICK;
+  }
   if (pick) lastSoundByTheme[theme] = pick;
   sound(pick, 0.32);
   if (glitchLevel >= 2 && SOUNDS.glitch) sound(SOUNDS.glitch, 0.22);
@@ -450,6 +462,7 @@ function sheet() {
   let inner = "";
   if (modal === "settings") {
     const extraFonts = Object.entries(PREVIEW_FONTS)
+      .filter(([id]) => id !== "plusJakarta" && id !== "plexSerif")
       .map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join("");
     inner =
       "<h2>" +
@@ -459,17 +472,22 @@ function sheet() {
       '<select id="language"' + (scene === "tableRead" ? " disabled" : "") +
       '><option value="tr">Türkçe</option><option value="en">English</option></select></label><label>' +
       tr("Mesaj yazısı", "Message font") +
-      '<select id="font"><option value="serif">Serif</option><option value="mono">' +
+      '<select id="font"><option value="auto">' + tr("Hikâyeye Özel (Varsayılan)", "Story Default (Auto)") +
+      '</option><option value="serif">Serif</option><option value="mono">' +
       tr("Daktilo", "Typewriter") +
       '</option><option value="sans">' +
       tr("Geometrik", "Geometric") +
       "</option>" + extraFonts + '</select></label><p class="reply-sample message-sample">' +
       tr("Merhaba, mesajım ulaştı mı?", "Hello, did my message reach you?") + "</p>" +
       '<label>' + tr("Cevap yazısı", "Reply font") +
-      '<select id="replyFont"><option value="serif">Serif</option><option value="sans">' +
+      '<select id="replyFont"><option value="plusJakarta">Plus Jakarta Sans</option><option value="serif">Serif</option><option value="sans">' +
       tr("Sade", "Sans serif") + '</option><option value="mono">' +
       tr("Eş aralıklı", "Monospaced") + '</option>' + extraFonts + '</select></label><p class="reply-sample">' +
       tr("Biraz bekle, buradayım.", "Give it a moment. I'm here.") + '</p>' +
+      '<label>' + tr("Yazı tipi boyutu", "Font size") +
+      '<select id="textSize"><option value="small">' + tr("Küçük (14 pt)", "Small (14 pt)") +
+      '</option><option value="normal">Normal (16 pt)</option><option value="large">' + tr("Büyük (18 pt)", "Large (18 pt)") +
+      '</option><option value="extraLarge">' + tr("Çok Büyük (20 pt)", "Extra Large (20 pt)") + "</option></select></label>" +
       '<button class="sound-toggle" data-action="mute" role="switch" aria-checked="' + !state.muted + '">' +
       tr("Ses efektleri", "Sound effects") + '<i aria-hidden="true"></i></button></div>';
     const resetTargetId = active || Object.keys(state.runs)[0];
@@ -730,15 +748,19 @@ function render() {
     }
   }
   const chatNight = Boolean(active) && isChatNight();
+  const effectiveMsgFont = state.font === "auto"
+    ? (active && entry(active)?.theme === "ice_blue" ? "plexMono" : "plexSerif")
+    : state.font;
   phone.lang = state.lang;
   phone.className =
-    "phone " + state.font + (active ? " chat" + (entry(active).theme === "ice_blue" ? " icechat" : "") + (chatNight ? " nightchat" : "") : "");
+    "phone " + effectiveMsgFont + (active ? " chat" + (entry(active).theme === "ice_blue" ? " icechat" : "") + (chatNight ? " nightchat" : "") : "");
   phone.dataset.replyFont = state.replyFont;
-  const messageFamily = Object.hasOwn(PREVIEW_FONTS, state.font) ? PREVIEW_FONTS[state.font] : "";
+  const messageFamily = Object.hasOwn(PREVIEW_FONTS, effectiveMsgFont) ? PREVIEW_FONTS[effectiveMsgFont] : "";
   const replyFamily = Object.hasOwn(PREVIEW_FONTS, state.replyFont) ? PREVIEW_FONTS[state.replyFont] : "";
-  phone.style.setProperty("--message-family", messageFamily ? '"' + messageFamily + '", serif' : "");
+  phone.style.setProperty("--chat-text-size", (TEXT_SIZE_MAP[state.textSize] || 16) + "px");
+  phone.style.setProperty("--message-family", messageFamily ? '"' + messageFamily + '", ' + (effectiveMsgFont === "plexMono" ? "monospace" : "serif") : "");
   phone.style.setProperty("--reply-family", replyFamily ? '"' + replyFamily + '", sans-serif' : "");
-  phone.style.setProperty("--reply-weight", replyFamily ? "400" : "");
+  phone.style.setProperty("--reply-weight", state.replyFont === "plusJakarta" ? "600" : (replyFamily ? "400" : ""));
   screen.innerHTML = active ? chat() : home();
   if (outgoingGhost) {
     screen.classList.add(active ? "chat-enter" : "home-enter");
@@ -762,6 +784,7 @@ function render() {
     $("language").value = state.lang;
     $("font").value = state.font;
     $("replyFont").value = state.replyFont;
+    $("textSize").value = state.textSize || "normal";
   }
   const feed = $("screen").querySelector(".feed");
   if (feed) {
@@ -965,6 +988,7 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "language") state.lang = e.target.value;
   else if (e.target.id === "font") state.font = e.target.value;
   else if (e.target.id === "replyFont") state.replyFont = e.target.value;
+  else if (e.target.id === "textSize") state.textSize = e.target.value;
   else return;
   save();
   render();
@@ -1080,6 +1104,7 @@ document.addEventListener("click", (event) => {
       break;
     }
     case "answer":
+      warmRoseBurstCount = 0;
       answer(run, Number(b.dataset.num), Number(b.dataset.opt), now);
       sound((entry(active)?.theme === "ice_blue" ? SOUNDS.iceOut : SOUNDS.warmOut) || SWITCH, 0.32);
       break;

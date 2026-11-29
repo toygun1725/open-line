@@ -17,6 +17,11 @@ struct LedgerPlateView: View {
     let integrity: Int
     var groupPosition: MessageGroupPosition = .single
     var timestamp: Date? = nil
+    var baseTextSize: CGFloat = 16
+
+    private var resolvedTextSize: CGFloat {
+        baseTextSize * (textSize / 16.0)
+    }
 
     private var bubbleShape: UnevenRoundedRectangle {
         let outer = palette.bubbleOuterRadius
@@ -58,10 +63,10 @@ struct LedgerPlateView: View {
                 Group {
                     if shouldErode {
                         Text(erodedAttributedString)
-                            .font(AppTypography.narrative(style: fontStyle, size: textSize, medium: isActiveNewest))
+                            .font(AppTypography.narrative(style: fontStyle, size: resolvedTextSize, medium: isActiveNewest))
                     } else {
                         Text(text)
-                            .font(AppTypography.narrative(style: fontStyle, size: textSize, medium: isActiveNewest))
+                            .font(AppTypography.narrative(style: fontStyle, size: resolvedTextSize, medium: isActiveNewest))
                             .foregroundStyle(isActiveNewest ? palette.inkPrimary : palette.inkHistory)
                     }
                 }

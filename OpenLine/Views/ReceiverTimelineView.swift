@@ -231,7 +231,8 @@ struct ReceiverTimelineView: View {
                     glitchLevel: glitchLevel,
                     integrity: isNewestMessage ? engine.integrityPercent : integritySnapshot,
                     groupPosition: position,
-                    timestamp: (position == .single || position == .last) ? event.fireDate : nil
+                    timestamp: (position == .single || position == .last) ? event.fireDate : nil,
+                    baseTextSize: engine.profile.chatTextSize.pointSize
                 )
             }
             .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 6)), removal: .identity))
@@ -279,6 +280,7 @@ struct ReceiverTimelineView: View {
                 language: engine.language,
                 replyFontStyle: engine.profile.replyFontStyle,
                 palette: palette,
+                baseTextSize: engine.profile.chatTextSize.pointSize,
                 onSelect: { optionIdx in
                     engine.selectChoice(eventID: event.id, optionIndex: optionIdx)
                 }

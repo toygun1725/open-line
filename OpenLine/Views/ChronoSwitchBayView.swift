@@ -3,13 +3,19 @@ import SwiftUI
 struct ChronoSwitchBayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var scaledBody: CGFloat = 16
     let options: [ChoiceOption]
     let choiceKind: String
     let chosenIndex: Int?
     let language: AppLanguage
     let replyFontStyle: ReplyFontStyle
     let palette: StoryPalette
+    var baseTextSize: CGFloat = 16
     let onSelect: (Int) -> Void
+
+    private var resolvedTextSize: CGFloat {
+        baseTextSize * (scaledBody / 16.0)
+    }
 
     var body: some View {
         Group {
@@ -17,6 +23,7 @@ struct ChronoSwitchBayView: View {
                 SentReplyBubbleView(
                     chosenLabel: options[chosenIndex].label.text(for: language),
                     replyFontStyle: replyFontStyle,
+                    textSize: resolvedTextSize,
                     palette: palette
                 )
             } else {
@@ -29,6 +36,7 @@ struct ChronoSwitchBayView: View {
                             label: option.label.text(for: language),
                             isMemoryInject: choiceKind == "memory_inject",
                             replyFontStyle: replyFontStyle,
+                            textSize: resolvedTextSize,
                             palette: palette,
                             action: { onSelect(index) }
                         )
@@ -44,6 +52,7 @@ struct ChronoSwitchBayView: View {
 private struct SentReplyBubbleView: View {
     let chosenLabel: String
     let replyFontStyle: ReplyFontStyle
+    let textSize: CGFloat
     let palette: StoryPalette
 
     var body: some View {
@@ -57,7 +66,7 @@ private struct SentReplyBubbleView: View {
         HStack(spacing: 0) {
             Spacer(minLength: 48)
             Text(chosenLabel)
-                .font(AppTypography.reply(style: replyFontStyle))
+                .font(AppTypography.reply(style: replyFontStyle, size: textSize))
                 .foregroundStyle(palette.keyChosenText)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -83,6 +92,7 @@ private struct ChronoKeyButton: View {
     let label: String
     let isMemoryInject: Bool
     let replyFontStyle: ReplyFontStyle
+    let textSize: CGFloat
     let palette: StoryPalette
     let action: () -> Void
 
@@ -90,7 +100,7 @@ private struct ChronoKeyButton: View {
         let outline = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Button(action: action) {
             Text(label)
-                .font(AppTypography.reply(style: replyFontStyle))
+                .font(AppTypography.reply(style: replyFontStyle, size: textSize))
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)

@@ -15,6 +15,7 @@ final class PlayerProfile {
     var language: AppLanguage { didSet { persist() } }
     var fontStyle: AppFontStyle { didSet { persist() } }
     var replyFontStyle: ReplyFontStyle { didSet { persist() } }
+    var chatTextSize: ChatTextSize { didSet { persist() } }
     var isMuted: Bool { didSet { sound?.isMuted = isMuted; persist() } }
     var isHapticsMuted: Bool { didSet { haptics?.isMuted = isHapticsMuted; persist() } }
     var wallpaper: HomeWallpaper { didSet { persist() } }
@@ -34,8 +35,9 @@ final class PlayerProfile {
         self.reward = reward
         let saved = store.loadPreferences()
         language = saved?.language ?? (Locale.current.language.languageCode?.identifier == "en" ? .en : .tr)
-        fontStyle = saved?.fontStyle ?? .editorial
-        replyFontStyle = saved?.replyFontStyle ?? .serif
+        fontStyle = saved?.fontStyle ?? .automatic
+        replyFontStyle = saved?.replyFontStyle ?? .plusJakarta
+        chatTextSize = saved?.chatTextSize ?? .normal
         isMuted = saved?.isMuted ?? false
         isHapticsMuted = saved?.isHapticsMuted ?? false
         let loadedWallpaper = saved?.wallpaper ?? .openLine
@@ -46,6 +48,10 @@ final class PlayerProfile {
         isAllAccessUnlocked = saved?.isAllAccessUnlocked ?? false
         sound?.isMuted = isMuted
         haptics?.isMuted = isHapticsMuted
+    }
+
+    func resolvedMessageFont(for theme: StoryThemeID) -> AppFontStyle {
+        fontStyle == .automatic ? theme.defaultMessageFontStyle : fontStyle
     }
 
     func isWallpaperUnlocked(_ choice: HomeWallpaper) -> Bool {
@@ -101,7 +107,7 @@ final class PlayerProfile {
 
     private func persist() {
         store.savePreferences(AppPreferences(activeStoryID: catalog.defaultStoryId, language: language,
-            fontStyle: fontStyle, replyFontStyle: replyFontStyle, isMuted: isMuted,
+            fontStyle: fontStyle, replyFontStyle: replyFontStyle, chatTextSize: chatTextSize, isMuted: isMuted,
             isAmbienceMuted: true, isHapticsMuted: isHapticsMuted,
             isAllAccessUnlocked: isAllAccessUnlocked, wallpaper: wallpaper,
             unlockedWallpapers: Array(unlockedWallpapers)))

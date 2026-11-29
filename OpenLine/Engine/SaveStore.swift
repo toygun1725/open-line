@@ -5,6 +5,7 @@ struct AppPreferences: Codable {
     var language: AppLanguage
     var fontStyle: AppFontStyle
     var replyFontStyle: ReplyFontStyle?
+    var chatTextSize: ChatTextSize? = nil
     var isMuted: Bool
     var isAmbienceMuted: Bool?
     var isHapticsMuted: Bool?

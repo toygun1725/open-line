@@ -195,6 +195,7 @@ private struct OpenLineRoot: View {
             SettingsSheetView(
                 profile: profile,
                 activeLineTitle: targetLine?.activeStory.title.text(for: profile.language),
+                activeLineTheme: targetLine?.activeStory.theme ?? .warmRose,
                 onOpenPaywall: {
                     pendingPaywall = true
                     settings = false

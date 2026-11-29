@@ -84,6 +84,7 @@ targets:
           - Lora-Variable.ttf
           - Manrope-Regular.ttf
           - IBMPlexMono-Regular.ttf
+          - PlusJakartaSans-Variable.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

@@ -3,6 +3,13 @@ import Foundation
 enum StoryThemeID: String, Codable, CaseIterable, Hashable {
     case iceBlue = "ice_blue"
     case warmRose = "warm_rose"
+
+    var defaultMessageFontStyle: AppFontStyle {
+        switch self {
+        case .warmRose: return .editorial
+        case .iceBlue: return .plexMono
+        }
+    }
 }
 
 struct StoryEndingMeta: Codable, Hashable {
@@ -77,6 +84,7 @@ enum AdditionalGameFont: String {
 }
 
 enum AppFontStyle: String, Codable, CaseIterable, Identifiable {
+    case automatic
     case editorial
     case typewriter
     case geometric
@@ -88,6 +96,8 @@ enum AppFontStyle: String, Codable, CaseIterable, Identifiable {
 
     func title(for lang: AppLanguage) -> String {
         switch (self, lang) {
+        case (.automatic, .tr): return "Hikâyeye Özel (Varsayılan)"
+        case (.automatic, .en): return "Story Default (Auto)"
         case (.editorial, .tr): return "Editöryal Mürekkep"
         case (.editorial, .en): return "Editorial Ink"
         case (.typewriter, .tr): return "Daktilo Kaydı"
@@ -100,6 +110,7 @@ enum AppFontStyle: String, Codable, CaseIterable, Identifiable {
 }
 
 enum ReplyFontStyle: String, Codable, CaseIterable, Identifiable {
+    case plusJakarta
     case serif
     case sans
     case mono
@@ -111,10 +122,42 @@ enum ReplyFontStyle: String, Codable, CaseIterable, Identifiable {
 
     func title(for language: AppLanguage) -> String {
         switch self {
+        case .plusJakarta: return "Plus Jakarta Sans"
         case .serif: return "Serif"
         case .sans: return language == .tr ? "Sade" : "Sans serif"
         case .mono: return language == .tr ? "Eş aralıklı" : "Monospaced"
         default: return additionalFont?.title ?? rawValue
+        }
+    }
+}
+
+enum ChatTextSize: String, Codable, CaseIterable, Identifiable {
+    case small
+    case normal
+    case large
+    case extraLarge
+
+    var id: String { rawValue }
+
+    var pointSize: CGFloat {
+        switch self {
+        case .small: return 14
+        case .normal: return 16
+        case .large: return 18
+        case .extraLarge: return 20
+        }
+    }
+
+    func title(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.small, .tr): return "Küçük (14 pt)"
+        case (.small, .en): return "Small (14 pt)"
+        case (.normal, .tr): return "Normal (16 pt)"
+        case (.normal, .en): return "Normal (16 pt)"
+        case (.large, .tr): return "Büyük (18 pt)"
+        case (.large, .en): return "Large (18 pt)"
+        case (.extraLarge, .tr): return "Çok Büyük (20 pt)"
+        case (.extraLarge, .en): return "Extra Large (20 pt)"
         }
     }
 }

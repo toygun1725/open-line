@@ -31,7 +31,7 @@ final class StoryEngine {
     private(set) var isWatchingAd = false
     private(set) var adFailed = false
     var language: AppLanguage { profile.language }
-    var fontStyle: AppFontStyle { profile.fontStyle }
+    var fontStyle: AppFontStyle { profile.resolvedMessageFont(for: activeStory.theme) }
     var palette: StoryPalette { StoryPalette.palette(for: activeStory.theme) }
     var isAllAccessUnlocked: Bool { profile.isAllAccessUnlocked }
     var didReduceActiveWaitByAd: Bool { activeDelayEvent?.adReducedWait == true }

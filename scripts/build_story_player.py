@@ -22,6 +22,8 @@ TEMPLATE_PATH = ROOT / "scripts" / "story_player_template.html"
 WORKSPACE_OUT = ROOT / "tools" / "story_player.html"
 
 FONTS = {
+    "plexSerif": ("IBM Plex Serif", "IBMPlexSerif-Regular.ttf"),
+    "plusJakarta": ("Plus Jakarta Sans", "PlusJakartaSans-Variable.ttf"),
     "atkinson": ("Atkinson Hyperlegible Next", "AtkinsonHyperlegibleNext-Variable.ttf"),
     "lora": ("Lora", "Lora-Variable.ttf"),
     "manrope": ("Manrope", "Manrope-Regular.ttf"),
@@ -146,10 +148,10 @@ def main() -> int:
     click_b64 = json.dumps(wav_to_compact_b64(audio_dir / "click2.wav"))
     switch_b64 = json.dumps(wav_to_compact_b64(audio_dir / "switch2.wav"))
     sounds = {
-        "warmIn": [wav_to_compact_b64(audio_dir / n) for n in ("drop_002.wav", "drop_003.wav", "glass_004.wav")],
-        "warmOut": wav_to_compact_b64(audio_dir / "pluck_001.wav"),
+        "warmIn": [wav_to_compact_b64(audio_dir / n) for n in ("drop_002.wav", "drop_004.wav")],
+        "warmOut": wav_to_compact_b64(audio_dir / "pop_crisp_snap.wav"),
         "iceIn": [wav_to_compact_b64(audio_dir / n) for n in ("select_002.wav", "select_004.wav", "tick_001.wav")],
-        "iceOut": wav_to_compact_b64(audio_dir / "switch_002.wav"),
+        "iceOut": wav_to_compact_b64(audio_dir / "pop_crisp_snap.wav"),
         "glitch": wav_to_compact_b64(audio_dir / "glitch_001.wav"),
         "alert": wav_to_compact_b64(audio_dir / "error_004.wav"),
         "skip": wav_to_compact_b64(audio_dir / "maximize_006.wav"),
@@ -165,7 +167,7 @@ def main() -> int:
     for family, filename in FONTS.values():
         encoded = base64.b64encode((FONT_DIR / filename).read_bytes()).decode("ascii")
         font_css.append(
-            f'@font-face {{ font-family: "{family}"; font-weight: 400; '
+            f'@font-face {{ font-family: "{family}"; font-weight: 400 700; '
             f'src: url("data:font/ttf;base64,{encoded}") format("truetype"); }}'
         )
     wallpapers = [

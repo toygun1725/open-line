@@ -316,13 +316,38 @@ private struct UberStageProgressBar: View {
     let trackColor: Color
     let barHeight: CGFloat
 
+    private var dotSize: CGFloat {
+        barHeight >= 6 ? 10 : 8
+    }
+
+    private var timerFraction: CGFloat {
+        let total = endDate.timeIntervalSince(startDate)
+        guard total > 0 else { return 0.5 }
+        let elapsed = Date().timeIntervalSince(startDate)
+        return min(max(CGFloat(elapsed / total), 0.06), 0.94)
+    }
+
+    private var progressDot: some View {
+        Circle()
+            .fill(activeColor)
+            .shadow(color: activeColor.opacity(0.65), radius: 3)
+            .frame(width: dotSize, height: dotSize)
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             ForEach(1...max(1, totalStages), id: \.self) { step in
-                if step < currentStage || (step == currentStage && isReady) {
+                if step < currentStage {
                     Capsule()
                         .fill(activeColor)
                         .frame(height: barHeight)
+                } else if step == currentStage && isReady {
+                    Capsule()
+                        .fill(activeColor)
+                        .frame(height: barHeight)
+                        .overlay(alignment: .trailing) {
+                            progressDot
+                        }
                 } else if step == currentStage && startDate < endDate {
                     ProgressView(timerInterval: startDate...endDate, countsDown: false) {
                         EmptyView()
@@ -334,10 +359,19 @@ private struct UberStageProgressBar: View {
                     .background(trackColor)
                     .frame(height: barHeight)
                     .clipShape(Capsule())
+                    .overlay {
+                        GeometryReader { geo in
+                            progressDot
+                                .position(x: geo.size.width * timerFraction, y: geo.size.height / 2)
+                        }
+                    }
                 } else if step == currentStage {
                     Capsule()
                         .fill(activeColor.opacity(0.65))
                         .frame(height: barHeight)
+                        .overlay(alignment: .trailing) {
+                            progressDot
+                        }
                 } else {
                     Capsule()
                         .fill(trackColor)

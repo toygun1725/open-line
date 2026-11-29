@@ -7,12 +7,14 @@ final class SoundEngine {
 
     private var playerPools: [String: [AVAudioPlayer]] = [:]
     private var lastIncomingByTheme: [StoryThemeID: String] = [:]
+    private var warmRoseIncomingBurstCount: Int = 0
+    private var lastWarmRoseIncomingAt: Date = .distantPast
 
     init() {
         configureAudioSession()
         preload(names: [
             "click1", "click2", "switch2", "rollover1",
-            "drop_002", "drop_003", "glass_004", "pluck_001",
+            "drop_002", "drop_004", "pluck_001", "pop_crisp_snap",
             "select_002", "select_004", "tick_001", "switch_002",
             "glitch_001", "glitch_003", "error_004", "maximize_006", "maximize_008",
             "confirmation_002", "minimize_006", "minimize_008",
@@ -28,31 +30,39 @@ final class SoundEngine {
     }
 
     func playChatEnter() {
+        warmRoseIncomingBurstCount = 0
         play(name: playerPools["maximize_008"] != nil ? "maximize_008" : "switch2", volume: 0.44)
     }
 
     func playChatExit() {
+        warmRoseIncomingBurstCount = 0
         play(name: playerPools["minimize_008"] != nil ? "minimize_008" : "switch2", volume: 0.44)
     }
 
     func playIncomingMessage(theme: StoryThemeID = .warmRose, glitchLevel: Int = 0) {
-        let candidates: [String]
-        let volume: Float
         switch theme {
         case .warmRose:
-            candidates = ["drop_002", "drop_003", "glass_004"]
-            volume = 0.42
-        case .iceBlue:
-            candidates = ["select_002", "select_004", "tick_001"]
-            volume = 0.40
-        }
-        let available = candidates.filter { playerPools[$0] != nil }
-        let poolNames = available.isEmpty ? ["click1", "rollover1"] : available
-        let previous = lastIncomingByTheme[theme]
-        let filtered = poolNames.count > 1 ? poolNames.filter { $0 != previous } : poolNames
-        if let chosen = filtered.randomElement() {
+            let now = Date()
+            if now.timeIntervalSince(lastWarmRoseIncomingAt) > 6.0 {
+                warmRoseIncomingBurstCount = 0
+            }
+            lastWarmRoseIncomingAt = now
+            warmRoseIncomingBurstCount += 1
+
+            let preferred = warmRoseIncomingBurstCount <= 2 ? "drop_002" : "drop_004"
+            let chosen = playerPools[preferred] != nil ? preferred : (playerPools["drop_002"] != nil ? "drop_002" : "click1")
             lastIncomingByTheme[theme] = chosen
-            play(name: chosen, volume: volume)
+            play(name: chosen, volume: 0.42)
+        case .iceBlue:
+            let candidates = ["select_002", "select_004", "tick_001"]
+            let available = candidates.filter { playerPools[$0] != nil }
+            let poolNames = available.isEmpty ? ["click1", "rollover1"] : available
+            let previous = lastIncomingByTheme[theme]
+            let filtered = poolNames.count > 1 ? poolNames.filter { $0 != previous } : poolNames
+            if let chosen = filtered.randomElement() {
+                lastIncomingByTheme[theme] = chosen
+                play(name: chosen, volume: 0.40)
+            }
         }
         if glitchLevel >= 2 {
             let glitchName = Bool.random() ? "glitch_001" : "glitch_003"
@@ -61,7 +71,8 @@ final class SoundEngine {
     }
 
     func playOutgoingReply(theme: StoryThemeID) {
-        let preferred = theme == .warmRose ? "pluck_001" : "switch_002"
+        warmRoseIncomingBurstCount = 0
+        let preferred = "pop_crisp_snap"
         play(name: playerPools[preferred] != nil ? preferred : "switch2", volume: 0.45)
     }
 
