@@ -79,11 +79,9 @@ struct OpenLineApp: App {
 private struct DuoBlurModifier: ViewModifier {
     let blur: CGFloat
     let opacity: Double
-    let scale: CGFloat
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(scale)
             .blur(radius: blur)
             .opacity(opacity)
     }
@@ -107,8 +105,7 @@ private struct OpenLineRoot: View {
                 let swipeProgress = hasChat ? min(1, max(0, swipeBackOffset / (width * 0.62))) : 1
                 ZStack {
                     NightInboxView(directory: directory, onSettings: { settings = true }, onWallpapers: { wallpapers = true })
-                        .scaleEffect(hasChat && !reduceMotion ? 1.0 + 0.045 * (1 - swipeProgress) : 1)
-                        .blur(radius: hasChat && !reduceMotion ? 22 * (1 - swipeProgress) : 0)
+                        .blur(radius: hasChat && !reduceMotion ? 20 * (1 - swipeProgress) : 0)
                         .overlay(
                             Color.black.opacity(hasChat ? 0.18 * (1 - swipeProgress) : 0)
                                 .ignoresSafeArea()
@@ -126,15 +123,14 @@ private struct OpenLineRoot: View {
                             onSettings: { settings = true }
                         )
                         .id(line.activeStory.id)
-                        .scaleEffect(reduceMotion ? 1 : 1.0 - 0.035 * swipeProgress)
-                        .blur(radius: reduceMotion ? 0 : 20 * swipeProgress)
+                        .blur(radius: reduceMotion ? 0 : 18 * swipeProgress)
                         .opacity(1.0 - 0.92 * swipeProgress)
                         .transition(
                             reduceMotion
                                 ? .opacity
                                 : .modifier(
-                                    active: DuoBlurModifier(blur: 22, opacity: 0, scale: 0.965),
-                                    identity: DuoBlurModifier(blur: 0, opacity: 1, scale: 1)
+                                    active: DuoBlurModifier(blur: 20, opacity: 0),
+                                    identity: DuoBlurModifier(blur: 0, opacity: 1)
                                 )
                         )
                         .zIndex(1)

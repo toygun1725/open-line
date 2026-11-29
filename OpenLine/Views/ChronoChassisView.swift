@@ -14,16 +14,16 @@ struct ChronoChassisView: View {
             palette.wellBg.ignoresSafeArea()
 
             if engine.activeStory.theme == .warmRose {
-                GeometryReader { geo in
-                    Image(isNight ? "ChatBgWarmRoseNight" : "ChatBgWarmRose")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .clipped()
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                Color.clear
+                    .background {
+                        Image(isNight ? "ChatBgWarmRoseNight" : "ChatBgWarmRose")
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .clipped()
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
 
                 LinearGradient(
                     stops: isNight ? [
@@ -52,7 +52,6 @@ struct ChronoChassisView: View {
             )
             .id(engine.sessionID)
         }
-        .animation(.easeInOut(duration: 0.28), value: engine.activeStory.id)
         .animation(.easeInOut(duration: 0.35), value: isNight)
     }
 }

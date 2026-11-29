@@ -10,6 +10,7 @@ struct NightInboxView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var isInboxHidden = false
     @State private var dragOffset: CGFloat = 0
+    @State private var hiddenDragOffset: CGFloat = 0
 
     var body: some View {
         let profile = directory.profile
@@ -81,12 +82,26 @@ struct NightInboxView: View {
                             .padding(.bottom, 18)
                     }
                     .frame(width: area.size.width, height: area.size.height)
+                    .contentShape(Rectangle())
+                    .offset(y: min(0, hiddenDragOffset))
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .gesture(
-                        DragGesture(minimumDistance: 18)
+                        DragGesture(minimumDistance: 14)
+                            .onChanged { value in
+                                if value.translation.height < -6,
+                                   abs(value.translation.height) > abs(value.translation.width) * 1.15 {
+                                    hiddenDragOffset = max(value.translation.height * 0.45, -72)
+                                }
+                            }
                             .onEnded { value in
-                                if value.translation.height < -24 {
+                                if value.translation.height < -32,
+                                   abs(value.translation.height) > abs(value.translation.width) * 1.15 {
+                                    hiddenDragOffset = 0
                                     setInboxHidden(false)
+                                } else {
+                                    withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.85)) {
+                                        hiddenDragOffset = 0
+                                    }
                                 }
                             }
                     )

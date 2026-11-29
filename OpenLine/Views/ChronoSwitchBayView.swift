@@ -87,17 +87,18 @@ private struct ChronoKeyButton: View {
     let action: () -> Void
 
     var body: some View {
-        let outline = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Button(action: action) {
             Text(label)
                 .font(AppTypography.reply(style: replyFontStyle))
+                .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .foregroundStyle(palette.inkPrimary)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 68, alignment: .center)
                 .background(
                     LinearGradient(
                         colors: [palette.keyWhiteTop, palette.keyWhiteBottom],
@@ -108,11 +109,11 @@ private struct ChronoKeyButton: View {
                 )
                 .overlay(
                     outline.strokeBorder(
-                        palette.accent,
-                        style: StrokeStyle(lineWidth: 1, dash: isMemoryInject ? [4, 2] : [])
+                        palette.accent.opacity(0.92),
+                        style: StrokeStyle(lineWidth: 1.25, dash: isMemoryInject ? [4, 2] : [])
                     )
                 )
-                .shadow(color: Color.black.opacity(0.06), radius: 3, y: 1.5)
+                .shadow(color: Color.black.opacity(0.18), radius: 5, y: 2.5)
                 .contentShape(outline)
         }
         .buttonStyle(TactileKeyPressStyle())

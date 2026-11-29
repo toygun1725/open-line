@@ -215,24 +215,24 @@ button:disabled {
   animation: duo-wp-in 400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes duo-lock-out {
-  from { transform: scale(1); filter: blur(0px); opacity: 1; }
-  to { transform: scale(1.05); filter: blur(22px); opacity: 0; }
+  from { filter: blur(0px); opacity: 1; }
+  to { filter: blur(20px); opacity: 0; }
 }
 @keyframes duo-chat-in {
-  from { transform: scale(0.965); filter: blur(18px); opacity: 0; }
-  to { transform: scale(1); filter: blur(0px); opacity: 1; }
+  from { filter: blur(18px); opacity: 0; }
+  to { filter: blur(0px); opacity: 1; }
 }
 @keyframes duo-chat-out {
-  from { transform: scale(1); filter: blur(0px); opacity: 1; }
-  to { transform: scale(0.965); filter: blur(22px); opacity: 0; }
+  from { filter: blur(0px); opacity: 1; }
+  to { filter: blur(20px); opacity: 0; }
 }
 @keyframes duo-lock-in {
-  from { transform: scale(1.045); filter: blur(20px); opacity: 0.25; }
-  to { transform: scale(1); filter: blur(0px); opacity: 1; }
+  from { filter: blur(20px); opacity: 0.25; }
+  to { filter: blur(0px); opacity: 1; }
 }
 @keyframes duo-wp-in {
-  from { transform: scale(1.05); filter: blur(20px); }
-  to { transform: scale(1); filter: blur(0px); }
+  from { filter: blur(18px); }
+  to { filter: blur(0px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .screen-ghost, .screen.chat-enter, .screen.home-enter, .phone.duo-unlocking .wallpaper { animation: none !important; }
@@ -613,10 +613,10 @@ button:disabled {
   border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: 22px;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.11) 100%),
-    rgb(var(--la-rgb, 56 32 47) / 45%);
-  -webkit-backdrop-filter: blur(10px) saturate(195%) brightness(1.04);
-  backdrop-filter: blur(10px) saturate(195%) brightness(1.04);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.08) 100%),
+    rgb(var(--la-rgb, 56 32 47) / 76%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.02);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.02);
   color: #fff8f4;
   text-shadow: 0 1px 4px rgba(18, 8, 14, 0.52);
   box-shadow:
@@ -847,15 +847,18 @@ button:disabled {
 }
 .choices button {
   min-width: 0;
-  border: 1px solid var(--accent);
-  border-radius: 12px;
-  padding: 10px 11px;
-  min-height: 48px;
-  font: var(--reply-weight) .9375rem/1.4 var(--reply-family);
+  border: 1.25px solid var(--accent);
+  border-radius: 14px;
+  padding: 12px 12px;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--reply-weight) .9375rem/1.35 var(--reply-family);
   overflow-wrap: anywhere;
   background: var(--message);
-  text-align: left;
-  box-shadow: 0 2px 4px #00000010;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
 }
 @media (max-width: 280px) {
   .choices { grid-template-columns: minmax(0, 1fr); }

@@ -164,18 +164,18 @@ private struct ChronoLiquidPlatter: ViewModifier {
                 .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
         } else if #available(iOS 26.0, *) {
             content
-                .glassEffect(.clear.tint(palette.windowBottom.opacity(0.46)), in: shape)
+                .glassEffect(.regular.tint(palette.windowBottom.opacity(0.76)), in: shape)
                 .overlay(shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.8).allowsHitTesting(false))
-                .shadow(color: .black.opacity(0.15), radius: 14, y: 5)
+                .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
                 .environment(\.colorScheme, .dark)
         } else {
             content
-                .background(palette.windowBottom.opacity(0.46), in: shape)
-                .background(.ultraThinMaterial, in: shape)
+                .background(palette.windowBottom.opacity(0.78), in: shape)
+                .background(.regularMaterial, in: shape)
                 .overlay(
                     shape.strokeBorder(
                         LinearGradient(
-                            colors: [.white.opacity(0.48), .white.opacity(0.12), .white.opacity(0.26)],
+                            colors: [.white.opacity(0.42), .white.opacity(0.12), .white.opacity(0.24)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -183,7 +183,7 @@ private struct ChronoLiquidPlatter: ViewModifier {
                     )
                     .allowsHitTesting(false)
                 )
-                .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
+                .shadow(color: .black.opacity(0.20), radius: 14, y: 5)
                 .environment(\.colorScheme, .dark)
         }
     }

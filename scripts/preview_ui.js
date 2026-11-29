@@ -1240,13 +1240,11 @@ document.addEventListener("pointermove", (event) => {
     const phone = $("phone"), screen = $("screen"), wp = $("wallpaper");
     if (phone) phone.style.setProperty("--chat-bg-alpha", String((1 - p * 0.94).toFixed(3)));
     if (screen) {
-      screen.style.filter = "blur(" + (p * 20).toFixed(1) + "px)";
+      screen.style.filter = "blur(" + (p * 18).toFixed(1) + "px)";
       screen.style.opacity = String((1 - p * 0.9).toFixed(3));
-      screen.style.transform = "scale(" + (1 - p * 0.035).toFixed(3) + ")";
     }
     if (wp) {
       wp.style.filter = "blur(" + ((1 - p) * 18).toFixed(1) + "px)";
-      wp.style.transform = "scale(" + (1 + (1 - p) * 0.04).toFixed(3) + ")";
     }
   }
 });
