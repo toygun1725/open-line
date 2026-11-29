@@ -34,6 +34,7 @@ final class StoryEngine {
     var fontStyle: AppFontStyle { profile.fontStyle }
     var palette: StoryPalette { StoryPalette.palette(for: activeStory.theme) }
     var isAllAccessUnlocked: Bool { profile.isAllAccessUnlocked }
+    var didReduceActiveWaitByAd: Bool { activeDelayEvent?.adReducedWait == true }
     var hasStarted: Bool { !timeline.isEmpty }
     var visibleEnding: ScheduledEvent? {
         guard let last = timeline.last, last.fireDate <= currentTime, case .ending = last.kind else { return nil }
@@ -106,7 +107,8 @@ final class StoryEngine {
             }
             if fireDate != old.fireDate || kind != old.kind {
                 timeline[index] = ScheduledEvent(id: old.id, nodeID: old.nodeID, act: old.act, fireDate: fireDate,
-                    kind: kind, stateSnapshot: old.stateSnapshot, chosenOptionIndex: old.chosenOptionIndex)
+                    kind: kind, stateSnapshot: old.stateSnapshot, chosenOptionIndex: old.chosenOptionIndex,
+                    adReducedWait: old.adReducedWait)
                 changed = true
             }
         }
@@ -200,7 +202,8 @@ final class StoryEngine {
             fireDate: min(delayEvent.fireDate, now),
             kind: .delayStart(liveActivity: spec, startDate: min(startDate, now), endDate: now),
             stateSnapshot: delayEvent.stateSnapshot,
-            chosenOptionIndex: delayEvent.chosenOptionIndex
+            chosenOptionIndex: delayEvent.chosenOptionIndex,
+            adReducedWait: delayEvent.adReducedWait
         )
 
         for idx in (delayIndex + 1)..<timeline.count {
@@ -220,7 +223,75 @@ final class StoryEngine {
                 fireDate: old.fireDate.addingTimeInterval(-skipped),
                 kind: nextKind,
                 stateSnapshot: old.stateSnapshot,
-                chosenOptionIndex: old.chosenOptionIndex
+                chosenOptionIndex: old.chosenOptionIndex,
+                adReducedWait: old.adReducedWait
+            )
+        }
+
+        profile.sound?.playSkipWait()
+        profile.haptics?.triggerSkipWait()
+        persist()
+        onScheduleChange?()
+        syncClock(now: now)
+        return true
+    }
+
+    @discardableResult
+    func watchAdToReduceWait(seconds: TimeInterval = 900) async -> Bool {
+        guard !isWatchingAd, !isAllAccessUnlocked, hasStarted,
+              let active = activeDelayEvent,
+              active.adReducedWait != true,
+              case .delayStart(_, _, let initialEnd) = active.kind,
+              initialEnd > currentTime else { return false }
+
+        isWatchingAd = true
+        defer { isWatchingAd = false }
+        adFailed = false
+
+        let result = await profile.reward()
+        adFailed = result == .unavailable
+        guard result == .earned else { return false }
+
+        let now = Date()
+        guard let delayIndex = timeline.firstIndex(where: { $0.id == active.id }),
+              timeline[delayIndex].adReducedWait != true,
+              case .delayStart(let spec, let startDate, let endDate) = timeline[delayIndex].kind,
+              endDate > now else { return false }
+
+        let reduction = min(endDate.timeIntervalSince(now), max(0, seconds))
+        let newEnd = endDate.addingTimeInterval(-reduction)
+        let delayEvent = timeline[delayIndex]
+
+        timeline[delayIndex] = ScheduledEvent(
+            id: delayEvent.id,
+            nodeID: delayEvent.nodeID,
+            act: delayEvent.act,
+            fireDate: min(delayEvent.fireDate, now),
+            kind: .delayStart(liveActivity: spec, startDate: min(startDate, now), endDate: newEnd),
+            stateSnapshot: delayEvent.stateSnapshot,
+            chosenOptionIndex: delayEvent.chosenOptionIndex,
+            adReducedWait: true
+        )
+
+        for idx in (delayIndex + 1)..<timeline.count {
+            let old = timeline[idx]
+            var nextKind = old.kind
+            if case .delayStart(let nextSpec, let nextStart, let nextEnd) = old.kind {
+                nextKind = .delayStart(
+                    liveActivity: nextSpec,
+                    startDate: nextStart.addingTimeInterval(-reduction),
+                    endDate: nextEnd.addingTimeInterval(-reduction)
+                )
+            }
+            timeline[idx] = ScheduledEvent(
+                id: old.id,
+                nodeID: old.nodeID,
+                act: old.act,
+                fireDate: old.fireDate.addingTimeInterval(-reduction),
+                kind: nextKind,
+                stateSnapshot: old.stateSnapshot,
+                chosenOptionIndex: old.chosenOptionIndex,
+                adReducedWait: old.adReducedWait
             )
         }
 

@@ -39,7 +39,6 @@ struct SettingsSheetView: View {
                                     in: UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10,
                                                               bottomTrailingRadius: 10, topTrailingRadius: 4))
                     Toggle(tr ? "Ses efektleri" : "Sound effects", isOn: Binding(get: { !profile.isMuted }, set: { profile.isMuted = !$0 }))
-                    Toggle(tr ? "Ortam sesi" : "Ambient sound", isOn: Binding(get: { !profile.isAmbienceMuted }, set: { profile.isAmbienceMuted = !$0 }))
                     Toggle(tr ? "Titreşim" : "Haptics", isOn: Binding(get: { !profile.isHapticsMuted }, set: { profile.isHapticsMuted = !$0 }))
                 }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
                 Section {
@@ -98,7 +97,7 @@ struct SettingsSheetView: View {
                     }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
                 }
                 Section {
-                    LabeledContent(tr ? "Sürüm" : "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.1")
+                    LabeledContent(tr ? "Sürüm" : "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1")
                 }.listRowBackground(row.opacity(reduceTransparency ? 1 : 0.64))
             }
             .scrollContentBackground(.hidden)

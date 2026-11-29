@@ -15,7 +15,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
       settings: ".preferences", access: '[data-action=buy]', ad: '[data-action=reward]', lock: ".stages",
       "glass-home-day": "[data-glass] #wallpaper[data-hour='13']", "glass-home-night": "[data-glass] #wallpaper[data-hour='22']",
       "glass-home-sunset": "[data-glass] #wallpaper[data-hour='18']",
-      "glass-settings-day": "[data-glass] .preferences", "glass-settings-night": "[data-glass] .preferences" };
+      "glass-settings-day": "[data-glass] .preferences", "glass-settings-night": "[data-glass] .preferences",
+      "wallpapers": ".wp-grid", "home-door": "#wallpaper[data-wallpaper='open_line']",
+      "table-night": ".phone.chat.nightchat .choices", "ridge-night": ".phone.chat.icechat.nightchat .choices" };
     for (const lang of ["en", "tr"]) {
       await p.locator("#reviewLang").selectOption(lang);
       for (const [id, selector] of Object.entries(scenes)) {
@@ -40,6 +42,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     assert.match(fs.readFileSync(await (await download).path(), "utf8"), /\[x\] TR .*Cevap alanını genişlet/);
     assert.equal(await p.evaluate(() => localStorage.getItem("openline.preview.v1")), null);
     await open("return");
+    assert.equal(await p.locator(".other-choice").count(), 0);
+    await open("wait");
+    await p.locator('[data-action="reduce-wait"]').waitFor({timeout:3000});
+    await open("ending");
+    await p.locator(".ending-upsell").waitFor({timeout:3000});
     await p.setViewportSize({width:320,height:760});
     await p.locator("#reviewScenes").selectOption("settings");
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -59,6 +66,23 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     assert.equal(await p.locator(".detail").count(), 0);
     await p.mouse.wheel(0, -500);
     await p.waitForFunction(() => document.querySelector(".inbox-scroll").scrollTop === 0);
+    await p.waitForFunction(() => document.querySelector("#wallpaper").dataset.wallpaper === "open_line" &&
+      document.querySelector("#wallpaper img:last-child")?.naturalWidth >= 800);
+    assert.equal(await p.locator("#wallpaperControls").isHidden(), true);
+    await p.locator(".wordmark-img").waitFor({timeout:3000});
+    assert.ok(await p.locator(".wordmark-img").evaluate(img => img.complete && img.naturalWidth > 100));
+    assert.equal(await p.locator(".wp-btn svg").count(), 1);
+    assert.ok(await p.locator(".wp-btn").evaluate(el => el.scrollWidth <= 48));
+    await p.getByRole("button", { name: "Duvar Kâğıtları" }).click();
+    await p.locator(".wp-grid .wp-card").first().waitFor({timeout:3000});
+    assert.deepEqual(await p.locator(".wp-grid .wp-card").evaluateAll(els => els.map(e => e.dataset.id)), ["open_line", "adalar"]);
+    await p.locator('.wp-card[data-id="adalar"].needs-ad').waitFor({timeout:3000});
+    await p.locator('.wp-card[data-id="adalar"]').click();
+    await p.locator('[data-action="reward"]').waitFor({timeout:3000});
+    await p.locator('[data-action="reward"]').click();
+    await p.waitForFunction(() => document.querySelector("#wallpaper").dataset.wallpaper === "adalar");
+    assert.equal(await p.locator('.wp-card[data-id="adalar"].needs-ad').count(), 0);
+    await p.locator('[data-action="close"]').click();
     for (let hour = 0; hour < 24; hour++) {
       await p.locator("#wallpaperHour").fill(String(hour));
       await p.waitForFunction(h => Number(document.querySelector("#wallpaper").dataset.hour) === h &&
@@ -66,10 +90,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     }
     await p.locator("#wallpaperLive").click();
     await p.getByRole("button", { name: "Ayarlar" }).click();
-    const ambToggle = p.locator('[data-action="ambience-mute"]');
-    assert.equal(await ambToggle.getAttribute("aria-checked"), "true");
-    await ambToggle.click();
-    assert.equal(await ambToggle.getAttribute("aria-checked"), "false");
+    const muteToggle = p.locator('[data-action="mute"]');
+    assert.equal(await muteToggle.getAttribute("aria-checked"), "true");
+    await muteToggle.click();
+    assert.equal(await muteToggle.getAttribute("aria-checked"), "false");
+    assert.equal(await p.locator('[data-action="ambience-mute"]').count(), 0);
     await p.locator('[data-action="close"]').click();
     await p.selectOption("#scenes", "dual");
     await p.locator("#island.live").waitFor({timeout:3000});
@@ -80,7 +105,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     await p.locator(".wait-skip").click();
     assert.equal(await p.locator(".wait-card").count(), 0);
     await p.locator(".typing, [data-message]").first().waitFor({timeout:3000});
+    await p.locator("#wallpaperHour").fill("22");
+    await p.locator(".phone.chat.nightchat").waitFor({timeout:3000});
+    await p.locator("#wallpaperHour").fill("14");
+    await p.locator(".phone.chat:not(.nightchat)").waitFor({timeout:3000});
+    await p.locator("#wallpaperLive").click();
     await p.selectOption("#scenes", "play");
+    await p.locator('[data-action="reset-line"]').count();
     if (await p.locator('#scenes option[value="tableRead"]').count()) {
       await p.selectOption("#scenes", "tableRead");
       const prompts = await p.evaluate(() => Object.values(BUNDLE.tableRead)

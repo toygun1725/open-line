@@ -16,10 +16,13 @@ final class PlayerProfile {
     var fontStyle: AppFontStyle { didSet { persist() } }
     var replyFontStyle: ReplyFontStyle { didSet { persist() } }
     var isMuted: Bool { didSet { sound?.isMuted = isMuted; persist() } }
-    var isAmbienceMuted: Bool { didSet { sound?.isAmbienceMuted = isAmbienceMuted; persist() } }
     var isHapticsMuted: Bool { didSet { haptics?.isMuted = isHapticsMuted; persist() } }
+    var wallpaper: HomeWallpaper { didSet { persist() } }
+    private(set) var unlockedWallpapers: Set<HomeWallpaper>
     private(set) var isAllAccessUnlocked: Bool
     var showPaywallSheet = false
+    var isWatchingWallpaperAd = false
+    var wallpaperAdFailed = false
 
     init(catalog: StoryCatalog, store: SaveStore, monetization: MonetizationManager,
          sound: SoundEngine?, haptics: HapticEngine?, reward: @escaping @MainActor () async -> RewardResult) {
@@ -34,12 +37,60 @@ final class PlayerProfile {
         fontStyle = saved?.fontStyle ?? .editorial
         replyFontStyle = saved?.replyFontStyle ?? .serif
         isMuted = saved?.isMuted ?? false
-        isAmbienceMuted = saved?.isAmbienceMuted ?? false
         isHapticsMuted = saved?.isHapticsMuted ?? false
+        let loadedWallpaper = saved?.wallpaper ?? .openLine
+        var unlockedSet = Set(saved?.unlockedWallpapers ?? [])
+        if loadedWallpaper == .adalar { unlockedSet.insert(.adalar) }
+        unlockedWallpapers = unlockedSet
+        wallpaper = loadedWallpaper
         isAllAccessUnlocked = saved?.isAllAccessUnlocked ?? false
         sound?.isMuted = isMuted
-        sound?.isAmbienceMuted = isAmbienceMuted
         haptics?.isMuted = isHapticsMuted
+    }
+
+    func isWallpaperUnlocked(_ choice: HomeWallpaper) -> Bool {
+        guard choice.isFree else { return isAllAccessUnlocked }
+        if choice.requiresRewardedAd {
+            return isAllAccessUnlocked || unlockedWallpapers.contains(choice)
+        }
+        return true
+    }
+
+    @discardableResult
+    func selectWallpaper(_ choice: HomeWallpaper) -> Bool {
+        guard isWallpaperUnlocked(choice) else {
+            if !choice.isFree {
+                showPaywallSheet = true
+            }
+            return false
+        }
+        wallpaper = choice
+        return true
+    }
+
+    @discardableResult
+    func unlockWallpaperWithAd(_ choice: HomeWallpaper) async -> Bool {
+        guard choice.isFree, !isWatchingWallpaperAd else { return false }
+        if isWallpaperUnlocked(choice) {
+            wallpaper = choice
+            return true
+        }
+        isWatchingWallpaperAd = true
+        wallpaperAdFailed = false
+        defer { isWatchingWallpaperAd = false }
+        let result = await reward()
+        switch result {
+        case .earned:
+            unlockedWallpapers.insert(choice)
+            wallpaper = choice
+            persist()
+            return true
+        case .cancelled:
+            return false
+        case .unavailable:
+            wallpaperAdFailed = true
+            return false
+        }
     }
 
     func applyAllAccessUnlock() {
@@ -51,8 +102,9 @@ final class PlayerProfile {
     private func persist() {
         store.savePreferences(AppPreferences(activeStoryID: catalog.defaultStoryId, language: language,
             fontStyle: fontStyle, replyFontStyle: replyFontStyle, isMuted: isMuted,
-            isAmbienceMuted: isAmbienceMuted, isHapticsMuted: isHapticsMuted,
-            isAllAccessUnlocked: isAllAccessUnlocked))
+            isAmbienceMuted: true, isHapticsMuted: isHapticsMuted,
+            isAllAccessUnlocked: isAllAccessUnlocked, wallpaper: wallpaper,
+            unlockedWallpapers: Array(unlockedWallpapers)))
     }
 }
 
@@ -92,23 +144,31 @@ final class LineDirectory {
             profile.showPaywallSheet = true
             return
         }
+        let alreadyOpen = conversation?.activeStory.id == line.activeStory.id
         let firstConnection = !lines.contains(where: { $0.hasStarted })
         line.connect()
         conversation = line
         expandedID = nil
+        if !alreadyOpen {
+            profile.sound?.playChatEnter()
+        }
         if firstConnection {
             notifications.requestAuthorizationIfNeeded { [weak self] in self?.scheduleNotifications() }
         }
     }
 
-    func home() {
+    func home(playSound: Bool = true) {
+        let hadConversation = conversation != nil
         conversation = nil
         expandedID = nil
+        if playSound && hadConversation {
+            profile.sound?.playChatExit()
+        }
     }
 
     func route(storyID: String, sessionID: String) {
         guard let line = lines.first(where: { $0.activeStory.id == storyID && $0.hasStarted }),
-              line.sessionID == sessionID else { home(); return }
+              line.sessionID == sessionID else { home(playSound: false); return }
         open(line)
     }
 
@@ -125,25 +185,7 @@ final class LineDirectory {
     func prepareForBackground() {
         for line in lines where line.hasStarted { line.prepareForBackground() }
         scheduleNotifications()
-        home()
-    }
-
-    func syncAmbience(isActive: Bool = true) {
-        guard isActive else {
-            profile.sound?.updateAmbience(.none, isActive: false)
-            return
-        }
-        guard let line = conversation else {
-            profile.sound?.updateAmbience(.nightMenu, isActive: true)
-            return
-        }
-        let ambience: AmbienceProfile = switch line.activeStory.theme {
-        case .iceBlue:
-            .iceBlizzard(critical: line.integrityPercent < 35)
-        case .warmRose:
-            line.activeStageIndex >= 3 ? .warmPub : .warmCafe
-        }
-        profile.sound?.updateAmbience(ambience, isActive: true)
+        home(playSound: false)
     }
 
     func scheduleNotifications(now: Date = Date()) {

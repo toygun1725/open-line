@@ -16,8 +16,6 @@ struct ChronoSwitchBayView: View {
             if let chosenIndex, options.indices.contains(chosenIndex) {
                 SentReplyBubbleView(
                     chosenLabel: options[chosenIndex].label.text(for: language),
-                    otherLabel: options.enumerated().first(where: { $0.offset != chosenIndex })?.element.label.text(for: language),
-                    language: language,
                     replyFontStyle: replyFontStyle,
                     palette: palette
                 )
@@ -45,8 +43,6 @@ struct ChronoSwitchBayView: View {
 
 private struct SentReplyBubbleView: View {
     let chosenLabel: String
-    let otherLabel: String?
-    let language: AppLanguage
     let replyFontStyle: ReplyFontStyle
     let palette: StoryPalette
 
@@ -60,39 +56,25 @@ private struct SentReplyBubbleView: View {
         )
         HStack(spacing: 0) {
             Spacer(minLength: 48)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(chosenLabel)
-                    .font(AppTypography.reply(style: replyFontStyle))
-                    .foregroundStyle(palette.keyChosenText)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(
-                        shape
-                            .fill(
-                                LinearGradient(
-                                    colors: [palette.keyChosenTop, palette.keyChosenBottom],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
+            Text(chosenLabel)
+                .font(AppTypography.reply(style: replyFontStyle))
+                .foregroundStyle(palette.keyChosenText)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(
+                    shape
+                        .fill(
+                            LinearGradient(
+                                colors: [palette.keyChosenTop, palette.keyChosenBottom],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             )
-                            .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1.5)
-                    )
-                    .accessibilityAddTraits(.isSelected)
-
-                if let otherLabel {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.turn.down.right")
-                            .font(.caption2)
-                            .accessibilityHidden(true)
-                        Text((language == .tr ? "Diğer seçenek: " : "Other option: ") + otherLabel)
-                            .font(.caption2)
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(palette.inkTelemetry.opacity(0.75))
-                }
-            }
+                        )
+                        .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1.5)
+                )
+                .accessibilityAddTraits(.isSelected)
         }
     }
 }

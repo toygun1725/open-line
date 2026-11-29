@@ -43,6 +43,7 @@ struct ScheduledEvent: Codable, Identifiable, Hashable {
     let kind: EventKind
     let stateSnapshot: [String: StoryValue]
     var chosenOptionIndex: Int?
+    var adReducedWait: Bool? = nil
 }
 
 struct PersistedSaveState: Codable {

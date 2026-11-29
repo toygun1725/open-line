@@ -61,8 +61,7 @@ struct OpenLineLiveActivity: Widget {
             let symbol = resolvedSymbol(for: context.state.iconName)
             let safeStart = min(context.state.startDate, context.state.endDate)
             let safeEnd = max(context.state.startDate, context.state.endDate)
-            let subtitleParts = [context.state.senderName, context.state.signalCode].filter { !$0.isEmpty }
-            let subtitle = subtitleParts.joined(separator: " · ")
+            let subtitle = context.state.senderName
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -99,13 +98,12 @@ struct OpenLineLiveActivity: Widget {
                             .background(Capsule().fill(accent))
                     } else {
                         Text(timerInterval: safeStart...safeEnd, countsDown: true)
-                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .font(.subheadline.monospacedDigit().weight(.bold))
                             .foregroundStyle(accent)
+                            .multilineTextAlignment(.trailing)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(pal.pillBg))
+                            .minimumScaleFactor(0.75)
+                            .frame(width: 72, alignment: .trailing)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -215,70 +213,68 @@ private struct LockScreenLiveActivityView: View {
         let symbol = resolvedSymbol(for: state.iconName)
         let safeStart = min(state.startDate, state.endDate)
         let safeEnd = max(state.startDate, state.endDate)
-        let metaLine = [
+        let headerMeta = [
             state.senderName,
             "\(state.metricLabel): \(resolvedStatusWord)",
-            state.shortTitle,
         ].filter { !$0.isEmpty }.joined(separator: " · ")
 
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
                 ZStack {
                     Circle()
                         .fill(palette.pillBg)
-                        .frame(width: 26, height: 26)
+                        .frame(width: 30, height: 30)
                     Image(systemName: symbol)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(activeTint)
                 }
 
-                Text(state.brandTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.ink)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(state.brandTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.ink)
+                        .lineLimit(1)
 
-                if !state.signalCode.isEmpty {
-                    Text(state.signalCode)
-                        .font(.caption2.monospaced().weight(.semibold))
-                        .foregroundStyle(activeTint)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(palette.pillBg, in: Capsule())
-                }
-
-                Spacer(minLength: 8)
-
-                Group {
-                    if isStale {
-                        Text(state.readyShortTitle)
-                            .foregroundStyle(palette.platterTint)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(activeTint))
-                    } else {
-                        Text(timerInterval: safeStart...safeEnd, countsDown: true)
-                            .foregroundStyle(activeTint)
+                    if !headerMeta.isEmpty {
+                        Text(headerMeta)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(palette.mutedInk)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(palette.pillBg))
                     }
                 }
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if isStale {
+                    Text(state.readyShortTitle)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.platterTint)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(activeTint))
+                } else {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        if !state.shortTitle.isEmpty {
+                            Text(state.shortTitle)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(palette.mutedInk)
+                                .lineLimit(1)
+                        }
+                        Text(timerInterval: safeStart...safeEnd, countsDown: true)
+                            .font(.title3.monospacedDigit().weight(.bold))
+                            .foregroundStyle(activeTint)
+                            .multilineTextAlignment(.trailing)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .frame(width: 96, alignment: .trailing)
+                }
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(isStale ? state.readyTitle : state.statusBody)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(palette.ink)
-                    .lineLimit(2)
-
-                Text(metaLine)
-                    .font(.caption)
-                    .foregroundStyle(palette.mutedInk)
-                    .lineLimit(1)
-            }
+            Text(isStale ? state.readyTitle : state.statusBody)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(palette.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 6) {
                 UberStageProgressBar(

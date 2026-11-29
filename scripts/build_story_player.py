@@ -155,6 +155,8 @@ def main() -> int:
         "skip": wav_to_compact_b64(audio_dir / "maximize_006.wav"),
         "posEnd": wav_to_compact_b64(audio_dir / "confirmation_002.wav"),
         "negEnd": wav_to_compact_b64(audio_dir / "minimize_006.wav"),
+        "chatEnter": wav_to_compact_b64(audio_dir / "maximize_008.wav"),
+        "chatExit": wav_to_compact_b64(audio_dir / "minimize_008.wav"),
     }
     sounds_json = json.dumps(sounds, separators=(",", ":"))
 
@@ -172,6 +174,36 @@ def main() -> int:
         ).decode("ascii")
         for hour in range(24)
     ]
+    wordmark_path = ROOT / "OpenLine" / "Resources" / "Assets.xcassets" / "OpenLineWordmark.imageset" / "OpenLineWordmark.png"
+    wordmark_uri = (
+        "data:image/png;base64," + base64.b64encode(wordmark_path.read_bytes()).decode("ascii")
+        if wordmark_path.exists()
+        else ""
+    )
+    door_path = ROOT / "OpenLine" / "Resources" / "Assets.xcassets" / "DoorWallpaper.imageset" / "DoorWallpaper.png"
+    door_wallpaper_uri = ""
+    if door_path.exists():
+        from PIL import Image
+        buf = io.BytesIO()
+        with Image.open(door_path) as door_img:
+            door_img.convert("RGB").save(buf, format="WEBP", quality=84)
+        door_wallpaper_uri = "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    chat_warm_path = ROOT / "OpenLine" / "Resources" / "Assets.xcassets" / "ChatBgWarmRose.imageset" / "ChatBgWarmRose.jpg"
+    chat_warm_uri = ""
+    if chat_warm_path.exists():
+        from PIL import Image
+        buf_warm = io.BytesIO()
+        with Image.open(chat_warm_path) as warm_img:
+            warm_img.convert("RGB").save(buf_warm, format="WEBP", quality=82)
+        chat_warm_uri = "data:image/webp;base64," + base64.b64encode(buf_warm.getvalue()).decode("ascii")
+    chat_warm_night_path = ROOT / "OpenLine" / "Resources" / "Assets.xcassets" / "ChatBgWarmRoseNight.imageset" / "ChatBgWarmRoseNight.jpg"
+    chat_warm_night_uri = ""
+    if chat_warm_night_path.exists():
+        from PIL import Image
+        buf_warm_night = io.BytesIO()
+        with Image.open(chat_warm_night_path) as warm_night_img:
+            warm_night_img.convert("RGB").save(buf_warm_night, format="WEBP", quality=82)
+        chat_warm_night_uri = "data:image/webp;base64," + base64.b64encode(buf_warm_night.getvalue()).decode("ascii")
     html = html.replace("/*__PREVIEW_STORY__*/", (ROOT / "scripts/preview_story.js").read_text(encoding="utf-8"))
     html = html.replace("/*__PREVIEW_UI__*/", (ROOT / "scripts/preview_ui.js").read_text(encoding="utf-8"))
     html = html.replace("/*__PREVIEW_WALLPAPER__*/", (ROOT / "scripts/preview_wallpaper.js").read_text(encoding="utf-8"))
@@ -179,6 +211,10 @@ def main() -> int:
     html = html.replace("/*__PREVIEW_FONTS_CSS__*/", "\n".join(font_css), 1)
     html = html.replace("/*__PREVIEW_FONTS__*/{}", json.dumps({key: value[0] for key, value in FONTS.items()}), 1)
     html = html.replace("/*__WALLPAPERS__*/[]", json.dumps(wallpapers, separators=(",", ":")), 1)
+    html = html.replace('/*__DOOR_WALLPAPER__*/""', json.dumps(door_wallpaper_uri), 1)
+    html = html.replace('/*__CHAT_BG_WARM_ROSE__*/""', json.dumps(chat_warm_uri), 1)
+    html = html.replace('/*__CHAT_BG_WARM_ROSE_NIGHT__*/""', json.dumps(chat_warm_night_uri), 1)
+    html = html.replace('/*__WORDMARK__*/""', json.dumps(wordmark_uri), 1)
     html = html.replace("/*__STORY_BUNDLE_JSON__*/null", bundle_json, 1)
     html = html.replace('/*__CLICK_B64__*/""', click_b64, 1)
     html = html.replace('/*__SWITCH_B64__*/""', switch_b64, 1)

@@ -6,6 +6,8 @@ struct ReceiverTimelineView: View {
     @Bindable var engine: StoryEngine
     let canRead: Bool
     let onHome: () -> Void
+    let onSettings: () -> Void
+    var paletteOverride: StoryPalette? = nil
     @State private var divider: UUID?
     @State private var followsTail = true
     @State private var reading = false
@@ -13,7 +15,7 @@ struct ReceiverTimelineView: View {
     @State private var previousTop: CGFloat?
 
     var body: some View {
-        let palette = engine.palette
+        let palette = paletteOverride ?? engine.palette
         let visible = engine.visibleEvents
         let typing = engine.isSenderTyping
         let lastRowID: String? = typing ? "typing-\(visible.count)" :
@@ -83,15 +85,18 @@ struct ReceiverTimelineView: View {
                             language: engine.language,
                             palette: palette,
                             isPaid: engine.isAllAccessUnlocked,
+                            didReduceByAd: engine.didReduceActiveWaitByAd,
+                            isWatchingAd: engine.isWatchingAd,
+                            onReduceWaitByAd: { Task { await engine.watchAdToReduceWait() } },
                             onSkipWait: { _ = engine.skipActiveWait() },
                             onOpenPaywall: { engine.profile.showPaywallSheet = true }
                         )
                         .id("active-delay-banner")
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.top, 12)
-                .padding(.bottom, showJumpButton ? 64 : 14)
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+                .padding(.bottom, showJumpButton ? 64 : 18)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: visible.count)
                 .background {
                     GeometryReader { content in
@@ -113,7 +118,7 @@ struct ReceiverTimelineView: View {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 if let first {
-                    proxy.scrollTo(first.id.uuidString, anchor: UnitPoint(x: 0.5, y: 0.16))
+                    proxy.scrollTo(first.id.uuidString, anchor: UnitPoint(x: 0.5, y: 0.24))
                 } else if !hasPosition, let lastRowID {
                     proxy.scrollTo(lastRowID, anchor: .bottom)
                 }
@@ -163,10 +168,26 @@ struct ReceiverTimelineView: View {
                     .padding(10)
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ChronoWindowView(
+                    palette: palette,
+                    language: engine.language,
+                    storyTitle: engine.activeStory.title.text(for: engine.language),
+                    metricLabel: engine.activeStory.metricLabel.text(for: engine.language),
+                    stageLabel: engine.activeStageLabel,
+                    signalCode: engine.activeStory.signalCode,
+                    currentStage: engine.activeStageIndex,
+                    integrityPercent: engine.integrityPercent,
+                    activeDelay: engine.activeDelayEvent,
+                    onHome: onHome,
+                    onTapSettings: onSettings
+                )
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+            }
           }
         }
-        .background(palette.wellBg, in: RoundedRectangle(cornerRadius: 6))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
     private func firstUnreadMessage(in events: [ScheduledEvent]) -> ScheduledEvent? {
@@ -278,8 +299,12 @@ struct ReceiverTimelineView: View {
                 language: engine.language,
                 fontStyle: engine.fontStyle,
                 palette: palette,
-                isPaid: engine.isAllAccessUnlocked, isWatchingAd: engine.isWatchingAd,
-                onHome: onHome, onRestart: { Task { await engine.replay(eventID: event.id) } }
+                isPaid: engine.isAllAccessUnlocked,
+                isWatchingAd: engine.isWatchingAd,
+                priceDisplay: engine.profile.monetization.displayPrice,
+                onOpenPaywall: { engine.profile.showPaywallSheet = true },
+                onHome: onHome,
+                onRestart: { Task { await engine.replay(eventID: event.id) } }
             )
         }
     }
@@ -344,11 +369,15 @@ private struct ActiveDelayBannerView: View {
     let language: AppLanguage
     let palette: StoryPalette
     let isPaid: Bool
+    let didReduceByAd: Bool
+    let isWatchingAd: Bool
+    let onReduceWaitByAd: () -> Void
     let onSkipWait: () -> Void
     let onOpenPaywall: () -> Void
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let tr = language == .tr
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 TimelineView(.animation(minimumInterval: 1.0 / 12, paused: reduceMotion)) { context in
@@ -363,22 +392,21 @@ private struct ActiveDelayBannerView: View {
                 Text(spec.statusBody.text(for: language))
                     .font(AppTypography.control(style: .editorial, size: 13.5, weight: .semibold))
                     .foregroundStyle(palette.inkPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 8)
 
                 if startDate <= endDate {
                     Text(timerInterval: startDate...endDate, countsDown: true)
-                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .font(.footnote.monospacedDigit().weight(.bold))
                         .foregroundStyle(palette.accent)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(palette.wellBg, in: Capsule())
+                        .multilineTextAlignment(.trailing)
+                        .lineLimit(1)
+                        .frame(width: 76, alignment: .trailing)
                 }
             }
 
             Label(
-                language == .tr
+                tr
                     ? "Uygulamayı kapatabilirsin — yeni mesaj geldiğinde bildirim alacaksın."
                     : "You can lock your phone — we'll notify you when a new message arrives.",
                 systemImage: "bell.badge"
@@ -392,7 +420,7 @@ private struct ActiveDelayBannerView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "forward.end.fill")
                             .font(.caption.weight(.semibold))
-                        Text(language == .tr ? "Beklemeyi geç" : "Skip wait")
+                        Text(tr ? "Beklemeyi geç" : "Skip wait")
                             .font(AppTypography.control(style: .editorial, size: 13, weight: .semibold))
                     }
                     .foregroundStyle(palette.keyChosenText)
@@ -410,11 +438,49 @@ private struct ActiveDelayBannerView: View {
                 }
                 .buttonStyle(.plain)
             } else {
+                if !didReduceByAd {
+                    Button(action: onReduceWaitByAd) {
+                        HStack(spacing: 6) {
+                            if isWatchingAd {
+                                ProgressView()
+                                    .tint(palette.keyChosenText)
+                                Text(tr ? "Reklam oynatılıyor..." : "Playing ad...")
+                            } else {
+                                Image(systemName: "play.rectangle.fill")
+                                    .font(.caption.weight(.semibold))
+                                Text(tr ? "Reklam izle · 15 dk kısalt" : "Watch ad · Skip 15 min")
+                            }
+                        }
+                        .font(AppTypography.control(style: .editorial, size: 13, weight: .semibold))
+                        .foregroundStyle(palette.keyChosenText)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [palette.keyChosenTop, palette.keyChosenBottom],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isWatchingAd)
+                } else {
+                    Label(
+                        tr ? "Bu beklemede 15 dk kısaltıldı" : "15 min skipped for this wait",
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.accent)
+                }
+
                 Button(action: onOpenPaywall) {
                     HStack(spacing: 6) {
                         Image(systemName: "forward.end")
                             .font(.caption.weight(.semibold))
-                        Text(language == .tr ? "Tam Erişim ile beklemeyi geç" : "Skip wait with All-Access")
+                        Text(tr ? "Tam Erişim ile beklemeyi geç" : "Skip wait with All-Access")
                             .font(AppTypography.control(style: .editorial, size: 12.5, weight: .semibold))
                     }
                     .foregroundStyle(palette.accent)
@@ -425,6 +491,7 @@ private struct ActiveDelayBannerView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(isWatchingAd)
             }
         }
         .padding(12)

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ChronoWindowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let palette: StoryPalette
     let language: AppLanguage
     let storyTitle: String
@@ -41,18 +42,10 @@ struct ChronoWindowView: View {
                 }
             }
             if !stageLabel.isEmpty {
-                HStack(spacing: 5) {
-                    Text("\(currentStage)/4 · \(stageLabel)")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.84))
-                        .lineLimit(1)
-                    Text(signalCode)
-                        .font(.caption2.monospaced().weight(.semibold))
-                        .foregroundStyle(accentColor)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(Color.white.opacity(0.10), in: Capsule())
-                }
+                Text("\(currentStage)/4 · \(stageLabel)")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.84))
+                    .lineLimit(1)
             }
         }
         .frame(minWidth: 96)
@@ -143,23 +136,56 @@ struct ChronoWindowView: View {
             .padding(.horizontal, 8)
         }
         .padding(.horizontal, 8)
-        .padding(.top, 3)
+        .padding(.top, 4)
         .padding(.bottom, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 15)
-                .fill(
+        .shadow(color: .black.opacity(0.42), radius: 2.5, y: 1)
+        .modifier(ChronoLiquidPlatter(palette: palette, reduceTransparency: reduceTransparency))
+    }
+}
+
+private struct ChronoLiquidPlatter: ViewModifier {
+    let palette: StoryPalette
+    let reduceTransparency: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        if reduceTransparency {
+            content
+                .background(
                     LinearGradient(
                         colors: [palette.windowTop, palette.windowBottom],
                         startPoint: .top,
                         endPoint: .bottom
-                    )
+                    ),
+                    in: shape
                 )
+                .overlay(shape.strokeBorder(palette.windowBorder, lineWidth: 1))
+                .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
+        } else if #available(iOS 26.0, *) {
+            content
+                .glassEffect(.clear.tint(palette.windowBottom.opacity(0.46)), in: shape)
+                .overlay(shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.8).allowsHitTesting(false))
+                .shadow(color: .black.opacity(0.15), radius: 14, y: 5)
+                .environment(\.colorScheme, .dark)
+        } else {
+            content
+                .background(palette.windowBottom.opacity(0.46), in: shape)
+                .background(.ultraThinMaterial, in: shape)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 15)
-                        .strokeBorder(palette.windowBorder, lineWidth: 1)
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.48), .white.opacity(0.12), .white.opacity(0.26)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
+                    .allowsHitTesting(false)
                 )
-        )
-        .shadow(color: .black.opacity(0.19), radius: 8, y: 4)
+                .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
+                .environment(\.colorScheme, .dark)
+        }
     }
 }
 

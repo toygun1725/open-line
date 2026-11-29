@@ -175,10 +175,6 @@ struct AllAccessPaywallSheetView: View {
                                     .padding(.vertical, 3)
                                     .background(Color.white.opacity(0.10), in: Capsule())
 
-                                Text(story.signalCode)
-                                    .font(AppTypography.telemetry(size: 11).weight(.semibold))
-                                    .foregroundStyle(.white.opacity(0.75))
-
                                 Spacer()
 
                                 Image(systemName: "lock.open.fill")

@@ -24,7 +24,6 @@ struct OpenLineApp: App {
                 do {
                     let hub = try LineDirectory()
                     directory = hub
-                    hub.syncAmbience(isActive: phase == .active)
                     followPendingLink()
                     let profile = hub.profile
                     if await profile.monetization.configure(productID: profile.catalog.iapProductId,
@@ -42,23 +41,14 @@ struct OpenLineApp: App {
             .onChange(of: OpenLineLink.shared.pending) { _, _ in followPendingLink() }
             .onChange(of: directory?.conversation?.activeStory.id) { _, id in
                 OpenLineLink.shared.foregroundStory = id
-                directory?.syncAmbience(isActive: phase == .active)
-            }
-            .onChange(of: directory?.conversation?.activeStageIndex) { _, _ in
-                directory?.syncAmbience(isActive: phase == .active)
-            }
-            .onChange(of: directory?.conversation?.integrityPercent) { _, _ in
-                directory?.syncAmbience(isActive: phase == .active)
             }
             .onChange(of: directory?.profile.language) { _, _ in directory?.sync(); directory?.scheduleNotifications() }
             .onChange(of: directory?.profile.isMuted) { _, _ in directory?.scheduleNotifications() }
             .onChange(of: phase) { _, newPhase in
                 if newPhase == .background {
-                    directory?.syncAmbience(isActive: false)
                     directory?.prepareForBackground()
                 } else if newPhase == .active {
                     directory?.sync()
-                    directory?.syncAmbience(isActive: true)
                     followPendingLink()
                 }
             }
@@ -86,27 +76,119 @@ struct OpenLineApp: App {
     }
 }
 
+private struct DuoBlurModifier: ViewModifier {
+    let blur: CGFloat
+    let opacity: Double
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(scale)
+            .blur(radius: blur)
+            .opacity(opacity)
+    }
+}
+
 private struct OpenLineRoot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let directory: LineDirectory
     @State private var settings = false
+    @State private var wallpapers = false
     @State private var pendingPaywall = false
+    @State private var swipeBackOffset: CGFloat = 0
+    @State private var isSwipingBack = false
     var body: some View {
         @Bindable var profile = directory.profile
-        Group {
-            if let line = directory.conversation {
-                ChronoChassisView(engine: line, canRead: !settings && !profile.showPaywallSheet,
-                                  onHome: directory.home, onSettings: { settings = true })
-                    .id(line.activeStory.id)
-                    .preferredColorScheme(.light)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
-            } else {
-                NightInboxView(directory: directory, onSettings: { settings = true })
-                    .preferredColorScheme(.dark)
-                    .transition(.opacity)
+        let hasChat = directory.conversation != nil
+        TimelineView(.everyMinute) { clock in
+            let isNight = StoryPalette.isNightTime(date: clock.date)
+            GeometryReader { geo in
+                let width = max(1, geo.size.width)
+                let swipeProgress = hasChat ? min(1, max(0, swipeBackOffset / (width * 0.62))) : 1
+                ZStack {
+                    NightInboxView(directory: directory, onSettings: { settings = true }, onWallpapers: { wallpapers = true })
+                        .scaleEffect(hasChat && !reduceMotion ? 1.0 + 0.045 * (1 - swipeProgress) : 1)
+                        .blur(radius: hasChat && !reduceMotion ? 22 * (1 - swipeProgress) : 0)
+                        .overlay(
+                            Color.black.opacity(hasChat ? 0.18 * (1 - swipeProgress) : 0)
+                                .ignoresSafeArea()
+                                .allowsHitTesting(false)
+                        )
+                        .allowsHitTesting(!hasChat)
+                        .accessibilityHidden(hasChat)
+
+                    if let line = directory.conversation {
+                        ChronoChassisView(
+                            engine: line,
+                            canRead: !settings && !wallpapers && !profile.showPaywallSheet && !isSwipingBack,
+                            isNight: isNight,
+                            onHome: closeChat,
+                            onSettings: { settings = true }
+                        )
+                        .id(line.activeStory.id)
+                        .scaleEffect(reduceMotion ? 1 : 1.0 - 0.035 * swipeProgress)
+                        .blur(radius: reduceMotion ? 0 : 20 * swipeProgress)
+                        .opacity(1.0 - 0.92 * swipeProgress)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .modifier(
+                                    active: DuoBlurModifier(blur: 22, opacity: 0, scale: 0.965),
+                                    identity: DuoBlurModifier(blur: 0, opacity: 1, scale: 1)
+                                )
+                        )
+                        .zIndex(1)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 14, coordinateSpace: .local)
+                                .onChanged { value in
+                                    if !isSwipingBack {
+                                        guard value.startLocation.x <= 32,
+                                              value.translation.width > 8,
+                                              value.translation.width > abs(value.translation.height) * 1.15 else { return }
+                                        isSwipingBack = true
+                                    }
+                                    swipeBackOffset = max(0, value.translation.width)
+                                }
+                                .onEnded { value in
+                                    guard isSwipingBack else { return }
+                                    isSwipingBack = false
+                                    let shouldPop = value.translation.width > width * 0.30 || value.predictedEndTranslation.width > width * 0.52
+                                    if shouldPop {
+                                        closeChat()
+                                    } else {
+                                        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.88)) {
+                                            swipeBackOffset = 0
+                                        }
+                                    }
+                                }
+                        )
+                    }
+                }
+                .animation(
+                    reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.42, dampingFraction: 0.94),
+                    value: directory.conversation?.activeStory.id
+                )
+                .preferredColorScheme(hasChat && !isNight ? .light : .dark)
+                .onChange(of: directory.conversation?.activeStory.id) { _, _ in
+                    swipeBackOffset = 0
+                    isSwipingBack = false
+                }
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: directory.conversation?.activeStory.id)
+        .sheet(isPresented: $wallpapers, onDismiss: {
+            if pendingPaywall {
+                pendingPaywall = false
+                profile.showPaywallSheet = true
+            }
+        }) {
+            WallpaperSheetView(
+                profile: profile,
+                onOpenPaywall: {
+                    pendingPaywall = true
+                    wallpapers = false
+                }
+            )
+        }
         .sheet(isPresented: $settings, onDismiss: {
             if pendingPaywall {
                 pendingPaywall = false
@@ -126,6 +208,14 @@ private struct OpenLineRoot: View {
         }
         .sheet(isPresented: $profile.showPaywallSheet, onDismiss: directory.finishPaywall) {
             AllAccessPaywallSheetView(profile: profile)
+        }
+    }
+
+    @MainActor
+    private func closeChat() {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.40, dampingFraction: 0.94)) {
+            swipeBackOffset = 0
+            directory.home()
         }
     }
 

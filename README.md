@@ -32,7 +32,7 @@ Chrome ve Node tarafından erişilebilen `playwright` paketi varsa `node scripts
 | Sohbeti başlatma, seçim işleme, zaman çizelgesi, kayıt | [LineDirectory](OpenLine/Engine/LineDirectory.swift), [StoryEngine](OpenLine/Engine/StoryEngine.swift), [SaveStore](OpenLine/Engine/SaveStore.swift) |
 | Menü, sohbet, cevaplar ve ayarlar | [SwiftUI ekranları](OpenLine/Views) ve [tema](OpenLine/Theme/AppTheme.swift) |
 | Bildirim ve Dynamic Island | [Bildirim planlayıcı](OpenLine/Engine/NotificationCoordinator.swift), [etkinlik yöneticisi](OpenLine/Engine/LiveActivityManager.swift), [ortak veri modeli](Shared/OpenLineActivityAttributes.swift), [widget görünümü](OpenLineWidgets/OpenLineLiveActivity.swift) |
-| Tematik sesler, ortam ambiyansı ve CoreHaptics | [SoundEngine](OpenLine/Audio/SoundEngine.swift), [HapticEngine](OpenLine/Audio/HapticEngine.swift) ve [ücretsiz CC0 ses kaynakları](assets/free/LICENSES.md) |
+| Tematik ses efektleri ve CoreHaptics | [SoundEngine](OpenLine/Audio/SoundEngine.swift), [HapticEngine](OpenLine/Audio/HapticEngine.swift) ve [ücretsiz CC0 ses kaynakları](assets/free/LICENSES.md) |
 | Satın alma, geri yükleme ve ödüllü reklam | [MonetizationManager](OpenLine/Engine/MonetizationManager.swift) ve [satın alma ekranları](OpenLine/Views/MonetizationViews.swift) |
 | Tarayıcı karşılığı | [Önizleme kaynakları](scripts). Senaryo verileri iOS ile ortaktır. Tarayıcı motoru `preview_story.js`, arayüzü `preview_ui.js`, inceleme sahneleri `screen_review.js` içindedir. |
 

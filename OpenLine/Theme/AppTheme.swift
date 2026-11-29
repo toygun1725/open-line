@@ -107,11 +107,88 @@ struct StoryPalette {
         usesEditorialSystemRow: true
     )
 
-    static func palette(for theme: StoryThemeID) -> StoryPalette {
-        switch theme {
-        case .iceBlue: return .iceBlue
-        case .warmRose: return .warmRose
+    static let warmRoseNight = StoryPalette(
+        chassisTop: Color(red: 0.106, green: 0.063, blue: 0.086),      // #1B1016
+        chassisMid: Color(red: 0.086, green: 0.051, blue: 0.071),      // #160D12
+        chassisBottom: Color(red: 0.071, green: 0.039, blue: 0.055),   // #120A0E
+        windowTop: Color(red: 0.180, green: 0.102, blue: 0.145),       // #2E1A25
+        windowBottom: Color(red: 0.141, green: 0.078, blue: 0.114),    // #24141D
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.941, green: 0.706, blue: 0.733),    // #F0B4BB
+        wellBg: Color(red: 0.086, green: 0.051, blue: 0.071),          // #160D12
+        plateTop: Color(red: 0.247, green: 0.165, blue: 0.208),        // #3F2A35
+        plateBottom: Color(red: 0.216, green: 0.137, blue: 0.180),     // #37232E
+        plateBorder: Color(red: 0.957, green: 0.761, blue: 0.784).opacity(0.28),
+        inkPrimary: Color(red: 0.980, green: 0.941, blue: 0.933),      // #FAF0EE
+        inkHistory: Color(red: 0.886, green: 0.816, blue: 0.831),      // #E2D0D4
+        inkTelemetry: Color(red: 0.769, green: 0.647, blue: 0.682),    // #C4A5AE
+        ruleHairline: Color(red: 0.941, green: 0.706, blue: 0.733).opacity(0.20),
+        accent: Color(red: 0.820, green: 0.302, blue: 0.447),          // #D14D72
+        keyWhiteTop: Color(red: 0.278, green: 0.188, blue: 0.235),     // #47303C
+        keyWhiteBottom: Color(red: 0.239, green: 0.157, blue: 0.200),  // #3D2833
+        keyWhiteBorder: Color(red: 0.820, green: 0.302, blue: 0.447),  // #D14D72
+        keyChosenTop: Color(red: 0.702, green: 0.212, blue: 0.349),    // #B33659
+        keyChosenBottom: Color(red: 0.545, green: 0.145, blue: 0.259), // #8B2542
+        keyChosenBorder: Color(red: 0.769, green: 0.282, blue: 0.412), // #C44869
+        keyChosenSkirt: Color(red: 0.302, green: 0.071, blue: 0.137),  // #4D1223
+        keyChosenText: Color(red: 1.000, green: 0.969, blue: 0.973),   // #FFF7F8
+        keyStoneText: Color(red: 0.769, green: 0.647, blue: 0.682),
+        criticalCrimson: Color(red: 0.851, green: 0.325, blue: 0.310),
+        allowsIntegrityErosion: false,
+        bubbleOuterRadius: 18,
+        bubbleInnerRadius: 6,
+        usesEditorialSystemRow: true
+    )
+
+    static let iceBlueNight = StoryPalette(
+        chassisTop: Color(red: 0.059, green: 0.102, blue: 0.141),      // #0F1A24
+        chassisMid: Color(red: 0.043, green: 0.078, blue: 0.110),      // #0B141C
+        chassisBottom: Color(red: 0.031, green: 0.063, blue: 0.090),   // #081017
+        windowTop: Color(red: 0.106, green: 0.192, blue: 0.267),       // #1B3144
+        windowBottom: Color(red: 0.075, green: 0.145, blue: 0.208),    // #132535
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.608, green: 0.796, blue: 0.906),    // #9BCBE7
+        wellBg: Color(red: 0.043, green: 0.078, blue: 0.110),          // #0B141C
+        plateTop: Color(red: 0.141, green: 0.227, blue: 0.306),        // #243A4E
+        plateBottom: Color(red: 0.118, green: 0.196, blue: 0.267),     // #1E3244
+        plateBorder: Color(red: 0.608, green: 0.796, blue: 0.906).opacity(0.28),
+        inkPrimary: Color(red: 0.941, green: 0.969, blue: 0.988),      // #F0F7FC
+        inkHistory: Color(red: 0.812, green: 0.878, blue: 0.925),      // #CFE0EC
+        inkTelemetry: Color(red: 0.576, green: 0.694, blue: 0.776),    // #93B1C6
+        ruleHairline: Color(red: 0.608, green: 0.796, blue: 0.906).opacity(0.20),
+        accent: Color(red: 0.204, green: 0.537, blue: 0.769),          // #3489C4
+        keyWhiteTop: Color(red: 0.157, green: 0.255, blue: 0.345),     // #284158
+        keyWhiteBottom: Color(red: 0.129, green: 0.216, blue: 0.294),  // #21374B
+        keyWhiteBorder: Color(red: 0.204, green: 0.537, blue: 0.769),  // #3489C4
+        keyChosenTop: Color(red: 0.125, green: 0.392, blue: 0.580),    // #206494
+        keyChosenBottom: Color(red: 0.082, green: 0.275, blue: 0.420), // #15466B
+        keyChosenBorder: Color(red: 0.220, green: 0.537, blue: 0.761), // #3889C2
+        keyChosenSkirt: Color(red: 0.051, green: 0.173, blue: 0.271),  // #0D2C45
+        keyChosenText: Color(red: 0.961, green: 0.984, blue: 1.000),   // #F5FBFF
+        keyStoneText: Color(red: 0.576, green: 0.694, blue: 0.776),
+        criticalCrimson: Color(red: 0.851, green: 0.325, blue: 0.310),
+        allowsIntegrityErosion: true,
+        bubbleOuterRadius: 12,
+        bubbleInnerRadius: 4,
+        usesEditorialSystemRow: false
+    )
+
+    static func isNightTime(date: Date = Date(), calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        let hour = calendar.component(.hour, from: date)
+        return hour >= 19 || hour < 7
+    }
+
+    static func palette(for theme: StoryThemeID, isNight: Bool) -> StoryPalette {
+        switch (theme, isNight) {
+        case (.iceBlue, false): return .iceBlue
+        case (.iceBlue, true): return .iceBlueNight
+        case (.warmRose, false): return .warmRose
+        case (.warmRose, true): return .warmRoseNight
         }
+    }
+
+    static func palette(for theme: StoryThemeID) -> StoryPalette {
+        palette(for: theme, isNight: false)
     }
 }
 

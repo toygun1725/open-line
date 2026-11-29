@@ -13,6 +13,8 @@ struct EndingCardView: View {
     let palette: StoryPalette
     let isPaid: Bool
     let isWatchingAd: Bool
+    var priceDisplay: String = "$0.99"
+    var onOpenPaywall: () -> Void = {}
     let onHome: () -> Void
     let onRestart: () -> Void
 
@@ -70,6 +72,38 @@ struct EndingCardView: View {
                 }
                 .padding(10)
                 .background(palette.wellBg.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
+            if !isPaid {
+                Button(action: onOpenPaywall) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(tr ? "SIRADAKİ HAT · KUZEY SIRTI" : "NEXT LINE · NORTH RIDGE")
+                                .font(AppTypography.telemetry(size: 10.5).weight(.semibold))
+                                .foregroundStyle(Color(red: 0.608, green: 0.796, blue: 0.906))
+                            Text(tr ? "Kuzey Sırtı’nı ve Beklemesiz Tekrarı Aç" : "Unlock North Ridge & Instant Replays")
+                                .font(AppTypography.control(style: fontStyle, size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+                        Spacer(minLength: 6)
+                        Text(priceDisplay)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color(red: 0.94, green: 0.84, blue: 0.76), in: Capsule())
+                    }
+                    .padding(11)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color(red: 0.086, green: 0.169, blue: 0.239))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color(red: 0.608, green: 0.796, blue: 0.906).opacity(0.45), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
             }
 
             Button(action: onRestart) {

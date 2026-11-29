@@ -3,43 +3,56 @@ import SwiftUI
 struct ChronoChassisView: View {
     @Bindable var engine: StoryEngine
     var canRead = true
+    var isNight = false
     let onHome: () -> Void
     let onSettings: () -> Void
 
     var body: some View {
-        let palette = engine.palette
+        let palette = StoryPalette.palette(for: engine.activeStory.theme, isNight: isNight)
 
         ZStack {
-            LinearGradient(
-                colors: [palette.chassisTop, palette.chassisMid, palette.chassisBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            palette.wellBg.ignoresSafeArea()
 
-            VStack(spacing: 5) {
-                ChronoWindowView(
-                    palette: palette,
-                    language: engine.language,
-                    storyTitle: engine.activeStory.title.text(for: engine.language),
-                    metricLabel: engine.activeStory.metricLabel.text(for: engine.language),
-                    stageLabel: engine.activeStageLabel,
-                    signalCode: engine.activeStory.signalCode,
-                    currentStage: engine.activeStageIndex,
-                    integrityPercent: engine.integrityPercent,
-                    activeDelay: engine.activeDelayEvent,
-                    onHome: onHome,
-                    onTapSettings: onSettings
+            if engine.activeStory.theme == .warmRose {
+                GeometryReader { geo in
+                    Image(isNight ? "ChatBgWarmRoseNight" : "ChatBgWarmRose")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+                LinearGradient(
+                    stops: isNight ? [
+                        .init(color: palette.wellBg.opacity(0.28), location: 0),
+                        .init(color: palette.wellBg.opacity(0.14), location: 0.22),
+                        .init(color: palette.wellBg.opacity(0.22), location: 1)
+                    ] : [
+                        .init(color: palette.wellBg.opacity(0.52), location: 0),
+                        .init(color: palette.wellBg.opacity(0.18), location: 0.18),
+                        .init(color: palette.wellBg.opacity(0.16), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
-
-                ReceiverTimelineView(engine: engine, canRead: canRead, onHome: onHome)
-                    .id(engine.sessionID)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, 6)
+
+            ReceiverTimelineView(
+                engine: engine,
+                canRead: canRead,
+                onHome: onHome,
+                onSettings: onSettings,
+                paletteOverride: palette
+            )
+            .id(engine.sessionID)
         }
         .animation(.easeInOut(duration: 0.28), value: engine.activeStory.id)
-
+        .animation(.easeInOut(duration: 0.35), value: isNight)
     }
 }

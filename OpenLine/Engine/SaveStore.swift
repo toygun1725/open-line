@@ -9,6 +9,8 @@ struct AppPreferences: Codable {
     var isAmbienceMuted: Bool?
     var isHapticsMuted: Bool?
     var isAllAccessUnlocked: Bool?
+    var wallpaper: HomeWallpaper? = nil
+    var unlockedWallpapers: [HomeWallpaper]? = nil
 }
 
 final class SaveStore {

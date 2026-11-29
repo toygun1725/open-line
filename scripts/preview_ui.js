@@ -2,7 +2,12 @@ const $ = (id) => document.getElementById(id);
 const catalog = BUNDLE.catalog;
 const entries = catalog.stories;
 const key = "openline.preview.v1";
-const blank = () => ({ lang: "tr", paid: false, muted: false, ambienceMuted: false, font: "serif", replyFont: "serif", runs: {} });
+const isChatNight = (now = previewNow()) => {
+  const h = typeof previewHour === "number" ? previewHour : new Date(now).getHours();
+  return h >= 19 || h < 7;
+};
+const blank = () => ({ lang: "tr", paid: false, muted: false, font: "serif", replyFont: "serif", wallpaper: "open_line", unlockedWallpapers: [], runs: {} });
+const isWallpaperUnlocked = (id) => id === "open_line" || state.paid || (state.unlockedWallpapers || []).includes(id);
 function readSave() {
   try {
     const parsed = { ...blank(), ...JSON.parse(localStorage.getItem(key)) };
@@ -27,7 +32,11 @@ let state = reviewMode ? blank() : readSave(),
   lastStamp = "",
   ad = null,
   restoreNote = "",
-  islandExpanded = false;
+  islandExpanded = false,
+  inboxHidden = false,
+  prevActiveId = null,
+  hasRenderedOnce = false,
+  skipNextTransition = false;
 const tr = (a, b) => (state.lang === "tr" ? a : b);
 const loc = (o) => o?.[state.lang] || "";
 const esc = (x) =>
@@ -82,75 +91,6 @@ function playFeedbackForEvents(events) {
   else if (alertSev === "success" && SOUNDS.posEnd) sound(SOUNDS.posEnd, 0.26);
   if (endNeg !== null) sound(endNeg ? (SOUNDS.negEnd || SWITCH) : (SOUNDS.posEnd || SWITCH), 0.38);
 }
-let ambCtx = null, ambGain = null, ambFilter = null, ambOsc = null, ambProfile = "";
-function currentAmbienceProfile() {
-  if (reviewMode || state.ambienceMuted || document.hidden) return "none";
-  if (!active) return "nightMenu";
-  const story = entry(active);
-  const run = state.runs[active];
-  const now = previewNow();
-  const events = visible(run, now);
-  if (story.theme === "ice_blue") {
-    const val = events.findLast((e) => e.vars)?.vars?.[story.metricVar] ?? 100;
-    return val < 35 ? "iceCritical" : "iceBlizzard";
-  }
-  const stage = events.reduce((cur, e) => (e.kind === "delay" ? Math.max(cur, e.spec.currentStage) : cur), 1);
-  return stage >= 3 ? "warmPub" : "warmCafe";
-}
-function ensureAmbienceGraph() {
-  if (ambCtx || reviewMode) return;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  ambCtx = new Ctx();
-  const len = ambCtx.sampleRate * 4;
-  const buf = ambCtx.createBuffer(1, len, ambCtx.sampleRate);
-  const data = buf.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < len; i++) {
-    last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04;
-    data[i] = last * 2.5;
-  }
-  const src = ambCtx.createBufferSource();
-  src.buffer = buf;
-  src.loop = true;
-  ambFilter = ambCtx.createBiquadFilter();
-  ambFilter.type = "lowpass";
-  ambFilter.frequency.value = 320;
-  ambOsc = ambCtx.createOscillator();
-  ambOsc.type = "sine";
-  ambOsc.frequency.value = 110;
-  const oscGain = ambCtx.createGain();
-  oscGain.gain.value = 0.06;
-  ambGain = ambCtx.createGain();
-  ambGain.gain.value = 0;
-  src.connect(ambFilter);
-  ambFilter.connect(ambGain);
-  ambOsc.connect(oscGain);
-  oscGain.connect(ambGain);
-  ambGain.connect(ambCtx.destination);
-  src.start();
-  ambOsc.start();
-}
-function syncAmbience(fromGesture = false) {
-  const next = currentAmbienceProfile();
-  if (fromGesture && next !== "none") ensureAmbienceGraph();
-  if (!ambCtx || !ambGain) return;
-  if (ambCtx.state === "suspended" && next !== "none" && fromGesture) ambCtx.resume().catch(() => {});
-  if (ambProfile === next) return;
-  ambProfile = next;
-  const t = ambCtx.currentTime;
-  const cfg = {
-    none: [0, 260, 110],
-    nightMenu: [0.055, 260, 110],
-    warmCafe: [0.045, 210, 146.5],
-    warmPub: [0.060, 340, 130.5],
-    iceBlizzard: [0.075, 580, 264],
-    iceCritical: [0.095, 860, 528],
-  }[next] || [0, 260, 110];
-  ambGain.gain.setTargetAtTime(cfg[0], t, 0.25);
-  ambFilter.frequency.setTargetAtTime(cfg[1], t, 0.25);
-  ambOsc.frequency.setTargetAtTime(cfg[2], t, 0.25);
-}
 function btn(action, label, cls = "action", extra = "") {
   return '<button class="' + cls + '" data-action="' + action + '" ' + extra + ">" + esc(label) + "</button>";
 }
@@ -168,16 +108,33 @@ function openRun(id) {
 function home() {
   const now = previewNow(),
     locale = tr("tr-TR", "en-GB");
-  return (
-    '<header class="top"><span class="wordmark">' +
-    esc(loc(catalog.appTitle)) +
-    "</span>" +
-    btn("settings", "⚙", "gear", 'aria-label="' + tr("Ayarlar", "Settings") + '"') +
-    '</header><div class="clockarea"><div class="date">' +
-    esc(new Date(now).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })) +
-    '</div><div class="clock" id="menuClock">' +
-    '</div></div><div class="inbox-scroll"><section class="inbox">' +
-    entries
+  const brandHtml = typeof WORDMARK !== "undefined" && WORDMARK
+    ? '<img class="wordmark-img" src="' + WORDMARK + '" alt="' + esc(loc(catalog.appTitle)) + '">'
+    : '<span class="wordmark">' + esc(loc(catalog.appTitle)) + "</span>";
+  let totalUnread = 0;
+  let hasWaitingReply = false;
+  for (const s of entries) {
+    const locked = !s.isFree && !state.paid;
+    const run = state.runs[s.id];
+    if (locked || !run) continue;
+    const evs = visible(run, now);
+    totalUnread += evs.reduce((sum, ev, idx) => (idx > (run.lastRead ?? -1) && ev.kind === "message" ? sum + 1 : sum), 0);
+    const lastEv = evs.at(-1);
+    if (!reachedEnd(run, now) && lastEv?.kind === "choice" && lastEv.chosen == null) hasWaitingReply = true;
+  }
+  const hiddenPillLabel = totalUnread > 0
+    ? tr(totalUnread + " yeni bildirim var", totalUnread === 1 ? "1 new notification" : totalUnread + " new notifications")
+    : hasWaitingReply
+      ? tr("Yeni bildirimler var", "New notifications")
+      : tr("Bildirimleri göster", "Show notifications");
+  const hasAlert = totalUnread > 0 || hasWaitingReply;
+  const inboxBody = inboxHidden
+    ? '<div class="inbox-hidden-wrap"><button class="inbox-pill" data-action="show-inbox" aria-label="' +
+      esc(hiddenPillLabel) + '">' +
+      (hasAlert ? '<i class="inbox-pill-dot" aria-hidden="true"></i>' : "") +
+      '<span>' + esc(hiddenPillLabel) + '</span><span aria-hidden="true">⌃</span></button></div>'
+    : '<div class="inbox-scroll"><section class="inbox">' +
+      entries
       .map((s) => {
         const run = state.runs[s.id],
           events = visible(run, now),
@@ -255,7 +212,19 @@ function home() {
         );
       })
       .join("") +
-    "</section></div>"
+    "</section></div>";
+  const wpIconSvg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="15" height="13" rx="2.5"/><path d="M8 21h11a2 2 0 0 0 2-2V9"/><circle cx="8" cy="10" r="1.4"/><path d="m4 16 4.2-3.8a1.2 1.2 0 0 1 1.7 0L14 16"/></svg>';
+  return (
+    '<header class="top">' +
+    brandHtml +
+    '<div class="top-actions">' +
+    '<button type="button" class="wp-btn" data-action="wallpapers" aria-label="' + esc(tr("Duvar Kâğıtları", "Wallpapers")) + '">' + wpIconSvg + "</button>" +
+    btn("settings", "⚙", "gear", 'aria-label="' + tr("Ayarlar", "Settings") + '"') +
+    '</div></header><div class="clockarea"><div class="date">' +
+    esc(new Date(now).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })) +
+    '</div><div class="clock" id="menuClock">' +
+    '</div></div>' +
+    inboxBody
   );
 }
 function isTyping(run, count, now) {
@@ -310,8 +279,7 @@ function chatHeader(story, events, now) {
     '</div><div class="chatmeta">' +
     '<div class="chatprogress' + (value < 30 ? ' critical' : '') + '" role="img" aria-label="' +
     esc(stageLabel) + '"><div class="chatbars">' + bars + '</div><div class="chatstage"><span>' +
-    esc(stage + "/" + total + (stageName ? " · " + stageName : "")) + '</span><span class="chatsignal">' +
-    esc(story.signalCode) + '</span></div></div><div class="chatmetrics">' +
+    esc(stage + "/" + total + (stageName ? " · " + stageName : "")) + '</span></div></div><div class="chatmetrics">' +
     '<span class="chatstatus' + (value < 35 ? ' urgent' : '') + '" aria-label="' +
     esc(loc(story.metricLabel) + ", " + status) + '">' + esc(loc(story.metricLabel) + ": " + status) + "</span>" +
     (activeDelay ? '<span class="chattimer"><span class="timer-icon" aria-hidden="true"></span><span data-until="' +
@@ -377,18 +345,18 @@ function chat() {
               "</div>" +
               (state.paid
                 ? btn("skip-wait", tr("Beklemeyi geç →", "Skip wait →"), "wait-skip")
-                : btn("paywall", tr("Tam Erişim ile beklemeyi geç", "Skip wait with All-Access"), "wait-upsell")) +
+                : (e.adReduced
+                    ? '<div class="wait-reduced">' + esc(tr("✓ Bu beklemede 15 dk kısaltıldı", "✓ 15 min skipped for this wait")) + "</div>"
+                    : btn("reduce-wait", tr("Reklam izle · 15 dk kısalt", "Watch ad · Skip 15 min"), "wait-skip")) +
+                  btn("paywall", tr("Tam Erişim ile beklemeyi geç", "Skip wait with All-Access"), "wait-upsell")) +
               "</div>"
           : "";
       if (e.kind === "choice") {
         if (e.chosen != null && e.options[e.chosen]) {
-          const other = e.options.find((_, idx) => idx !== e.chosen);
           return (
             '<div class="choices answered"><div class="sent-bubble">' +
             esc(loc(e.options[e.chosen].label)) +
-            "</div>" +
-            (other ? '<div class="other-choice">↪ ' + esc(tr("Diğer seçenek: ", "Other option: ") + loc(other.label)) + "</div>" : "") +
-            "</div>"
+            "</div></div>"
           );
         }
         return (
@@ -438,6 +406,12 @@ function chat() {
             }).join("") +
             "</div>"
           : "";
+        const bridgeHtml = !state.paid
+          ? '<button class="ending-upsell" data-action="paywall"><span class="ending-upsell-copy"><b>' +
+            esc(tr("SIRADAKİ HAT · KUZEY SIRTI", "NEXT LINE · NORTH RIDGE")) + "</b><span>" +
+            esc(tr("Kuzey Sırtı’nı ve Beklemesiz Tekrarı Aç", "Unlock North Ridge & Instant Replays")) +
+            '</span></span><span class="ending-upsell-price">$0.99</span></button>'
+          : "";
         return (
           '<section class="panel ending-card' + (meta?.isNegative ? " negative" : "") + '"><div class="ending-head"><span class="ending-badge">' +
           esc(badgeText) + '</span><span class="ending-endlabel">' + esc(tr("HAT SONLANDI", "LINE ENDED")) +
@@ -447,6 +421,7 @@ function chat() {
           esc(loc(e.summary)) +
           "</p>" +
           slotsHtml +
+          bridgeHtml +
           btn(
             "replay",
             state.paid
@@ -496,9 +471,7 @@ function sheet() {
       tr("Eş aralıklı", "Monospaced") + '</option>' + extraFonts + '</select></label><p class="reply-sample">' +
       tr("Biraz bekle, buradayım.", "Give it a moment. I'm here.") + '</p>' +
       '<button class="sound-toggle" data-action="mute" role="switch" aria-checked="' + !state.muted + '">' +
-      tr("Ses efektleri", "Sound effects") + '<i aria-hidden="true"></i></button>' +
-      '<button class="sound-toggle" data-action="ambience-mute" role="switch" aria-checked="' + !state.ambienceMuted + '">' +
-      tr("Ortam sesi", "Ambient sound") + '<i aria-hidden="true"></i></button></div>';
+      tr("Ses efektleri", "Sound effects") + '<i aria-hidden="true"></i></button></div>';
     const resetTargetId = active || Object.keys(state.runs)[0];
     if (resetTargetId && state.runs[resetTargetId]) {
       inner += '<div class="access-actions">' +
@@ -514,11 +487,12 @@ function sheet() {
         (restoreNote ? '<p class="notice">' + esc(restoreNote) + "</p>" : "") +
         "</div>";
     }
+    inner += '<div class="setting-version"><span>' + esc(tr("Sürüm", "Version")) + "</span><span>0.1</span></div>";
   } else if (modal === "purchase") {
     const paidStories = entries.filter((s) => !s.isFree);
     const showcase = paidStories.map((s) =>
       '<div class="story-showcase"><div class="story-showcase-meta"><span>' +
-      esc(loc(s.badge)) + "</span><span>·</span><span>" + esc(s.signalCode) +
+      esc(loc(s.badge)) +
       "</span></div><h3>" + esc(loc(s.title)) + "</h3><p>" + esc(loc(s.synopsis)) + "</p></div>"
     ).join("");
     inner =
@@ -547,22 +521,69 @@ function sheet() {
       (restoreNote ? '<p class="notice">' + esc(restoreNote) + "</p>" : "") +
       btn("buy", tr("Satın almayı canlandır · $0.99", "Simulate purchase · $0.99")) +
       btn("restore", tr("Satın Alımı Geri Yükle", "Restore Purchases"), "alt");
+  } else if (modal === "wallpapers") {
+    const wpNow = new Date(previewNow());
+    const hour = (typeof previewHour === "number" ? previewHour : null) ?? wpNow.getHours();
+    const curWp = state.wallpaper || "open_line";
+    const cards = [
+      {
+        id: "open_line",
+        title: "Open Line",
+        sub: tr("Sabit görünüm", "Static look"),
+        src: typeof DOOR_WALLPAPER !== "undefined" && DOOR_WALLPAPER ? DOOR_WALLPAPER : WALLPAPERS[22],
+      },
+      {
+        id: "adalar",
+        title: "Adalar",
+        sub: tr("24 saat canlı döngü", "24-hour live cycle"),
+        src: WALLPAPERS[hour] || WALLPAPERS[0],
+      },
+    ];
+    const gridHtml = cards.map((item) => {
+      const unlocked = isWallpaperUnlocked(item.id);
+      const needsAd = !unlocked;
+      const isActive = curWp === item.id && unlocked;
+      return '<button type="button" class="wp-card' + (isActive ? " active" : "") + (needsAd ? " needs-ad" : "") + '" data-action="select-wallpaper" data-id="' + item.id + '"' +
+        ' aria-pressed="' + isActive + '" aria-label="' + esc(item.title + ", " + item.sub) + '">' +
+        '<img src="' + item.src + '" alt="">' +
+        '<div class="wp-card-top"><span class="wp-tag">' + esc(needsAd ? tr("▶ Reklamla Aç", "▶ Watch Ad") : tr("Ücretsiz", "Free")) + '</span>' +
+        '<span class="wp-check" aria-hidden="true">' + (isActive ? "✓" : needsAd ? "▶" : "") + '</span></div>' +
+        '<div class="wp-card-meta"><strong>' + esc(item.title) + '</strong><span>' + esc(item.sub) + '</span></div></button>';
+    }).join("");
+    const futureHtml = state.paid
+      ? '<div class="wp-future"><div class="wp-future-copy"><strong>' +
+        esc(tr("✓ Gelecekteki tüm duvar kâğıtları Tam Erişim ile açık", "✓ All future wallpapers unlocked with All-Access")) +
+        '</strong></div></div>'
+      : '<button type="button" class="wp-future" data-action="paywall">' +
+        '<div class="wp-future-copy"><strong>' + esc(tr("✦ Yeni Duvar Kâğıtları Tam Erişim’de", "✦ Upcoming Wallpapers in All-Access")) + '</strong>' +
+        '<span>' + esc(tr("Gelecekte eklenecek özel duvar kâğıtları ücretli sürümde açılır · ", "Future exclusive wallpapers unlock with the full version · ") + loc(catalog.iapPriceDisplay)) +
+        '</span></div><span aria-hidden="true">›</span></button>';
+    inner =
+      "<h2>" + esc(tr("Duvar Kâğıtları", "Wallpapers")) + "</h2>" +
+      '<div class="wp-grid">' + gridHtml + "</div>" +
+      futureHtml;
   } else {
     inner =
       "<h2>" +
       tr("Örnek ödüllü reklam", "Sample rewarded ad") +
       "</h2><p>" +
-      tr(
-        "Bu önizlemede reklamın tamamlanmasını veya erken kapatılmasını deneyebilirsin.",
-        "Try completing the simulated ad or closing it early.",
-      ) +
+      (ad?.action === "wallpaper"
+        ? esc(tr(
+          "Adalar duvar kâğıdını kalıcı olarak açmak için örnek ödüllü reklamı tamamla.",
+          "Complete the sample rewarded ad to unlock the Adalar wallpaper.",
+        ))
+        : tr(
+          "Bu önizlemede reklamın tamamlanmasını veya erken kapatılmasını deneyebilirsin.",
+          "Try completing the simulated ad or closing it early.",
+        )) +
       "</p>" +
       btn("reward", tr("Reklamı tamamla", "Complete ad"));
   }
   return (
     '<div class="overlay"><section class="sheet' +
-    (modal === "settings" ? " preferences" : modal === "purchase" ? " paywall-sheet" : "") +
+    (modal === "settings" ? " preferences" : modal === "wallpapers" ? " preferences wallpapers-sheet" : modal === "purchase" ? " paywall-sheet" : "") +
     '" role="dialog" aria-modal="true" aria-label="' + (modal === "settings" ? tr("Ayarlar", "Settings") :
+      modal === "wallpapers" ? tr("Duvar Kâğıtları", "Wallpapers") :
       modal === "purchase" ? tr("Tam Erişim", "All Access") : tr("Örnek ödüllü reklam", "Sample rewarded ad")) + '">' +
     inner +
     btn("close", tr("Kapat", "Close"), "alt") +
@@ -630,7 +651,7 @@ function renderIsland(now) {
       '<span class="di-compact-trail di-accent di-time" data-until="' + delay.until + '"></span>';
     return;
   }
-  const subtitle = esc(loc(story.senderName) + " · " + story.signalCode);
+  const subtitle = esc(loc(story.senderName));
   const pct = Math.max(8, Math.min(96, Math.round(((now - delay.at) / Math.max(1, delay.until - delay.at)) * 100)));
   const bars = spec.stages.map((_, i) => {
     const step = i + 1;
@@ -671,9 +692,47 @@ function render() {
 
   if (!reviewMode) document.documentElement.lang = state.lang;
   const phone = $("phone");
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const doSlideTransition = hasRenderedOnce && !reviewMode && !reducedMotion && !skipNextTransition &&
+    Boolean(prevActiveId) !== Boolean(active) && screen.children.length > 0;
+  skipNextTransition = false;
+  for (const oldGhost of phone.querySelectorAll(".screen-ghost")) oldGhost.remove();
+  screen.classList.remove("chat-enter", "home-enter");
+  phone.classList.remove("duo-unlocking");
+  phone.style.removeProperty("--chat-bg-alpha");
+  screen.style.transform = "";
+  screen.style.filter = "";
+  screen.style.opacity = "";
+  const wpEl = $("wallpaper");
+  if (wpEl) { wpEl.style.filter = ""; wpEl.style.transform = ""; }
+  let outgoingGhost = null;
+  if (doSlideTransition) {
+    outgoingGhost = screen.cloneNode(true);
+    outgoingGhost.removeAttribute("id");
+    outgoingGhost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    outgoingGhost.setAttribute("aria-hidden", "true");
+    if (!prevActiveId && active) {
+      const wpClone = $("wallpaper")?.cloneNode(true);
+      if (wpClone) {
+        wpClone.removeAttribute("id");
+        outgoingGhost.prepend(wpClone);
+      }
+      outgoingGhost.className = "screen screen-ghost push-under";
+    } else {
+      outgoingGhost.className = "screen screen-ghost chat-exit" +
+        (entry(prevActiveId)?.theme === "ice_blue" ? " icechat-ghost" : " warmchat-ghost") +
+        (isChatNight() ? " nightchat-ghost" : "");
+    }
+    phone.insertBefore(outgoingGhost, $("modal"));
+    if (pos > 0) {
+      const gf = outgoingGhost.querySelector(".feed");
+      if (gf) gf.scrollTop = pos;
+    }
+  }
+  const chatNight = Boolean(active) && isChatNight();
   phone.lang = state.lang;
   phone.className =
-    "phone " + state.font + (active ? " chat " + (entry(active).theme === "ice_blue" ? "icechat" : "") : "");
+    "phone " + state.font + (active ? " chat" + (entry(active).theme === "ice_blue" ? " icechat" : "") + (chatNight ? " nightchat" : "") : "");
   phone.dataset.replyFont = state.replyFont;
   const messageFamily = Object.hasOwn(PREVIEW_FONTS, state.font) ? PREVIEW_FONTS[state.font] : "";
   const replyFamily = Object.hasOwn(PREVIEW_FONTS, state.replyFont) ? PREVIEW_FONTS[state.replyFont] : "";
@@ -681,6 +740,18 @@ function render() {
   phone.style.setProperty("--reply-family", replyFamily ? '"' + replyFamily + '", sans-serif' : "");
   phone.style.setProperty("--reply-weight", replyFamily ? "400" : "");
   screen.innerHTML = active ? chat() : home();
+  if (outgoingGhost) {
+    screen.classList.add(active ? "chat-enter" : "home-enter");
+    phone.classList.toggle("duo-unlocking", Boolean(!active));
+    const ghostRef = outgoingGhost;
+    setTimeout(() => {
+      ghostRef.remove();
+      screen.classList.remove("chat-enter", "home-enter");
+      phone.classList.remove("duo-unlocking");
+    }, 410);
+  }
+  prevActiveId = active;
+  hasRenderedOnce = true;
   screen.inert = Boolean(modal);
   if (!active) {
     renderedRun = null;
@@ -696,7 +767,7 @@ function render() {
   if (feed) {
     const marker = feed.querySelector(".unread-line");
     if (returning && marker) {
-      feed.scrollTop = marker.getBoundingClientRect().top - feed.getBoundingClientRect().top - feed.clientHeight * 0.16;
+      feed.scrollTop = Math.max(0, marker.getBoundingClientRect().top - feed.getBoundingClientRect().top - (112 + feed.clientHeight * 0.08));
     } else feed.scrollTop = stick ? feed.scrollHeight : pos;
     const read = () => updateReadPosition(feed, run);
     feed.addEventListener("scroll", read, { passive: true });
@@ -740,15 +811,14 @@ function render() {
             '<span class="' + (i < spec.currentStage ? "filled" : "") + '">' + esc(loc(label)) + "</span>",
         )
         .join("");
-      const meta = esc(loc(s.senderName) + " · " + loc(s.metricLabel) + ": " + word + " · " + loc(spec.shortTitle));
+      const meta = esc(loc(s.senderName) + " · " + loc(s.metricLabel) + ": " + word);
       return (
         notification +
         '<div class="la-head"><div class="la-title-group"><span class="la-icon">' +
-        sceneIconSvg(spec.icon) + '</span><span class="la-brand">' + esc(loc(s.title)) +
-        '</span><span class="la-signal">' + esc(s.signalCode) +
-        '</span></div><span class="la-timer" data-until="' + delay.until + '"></span></div>' +
+        sceneIconSvg(spec.icon) + '</span><div class="la-titles"><span class="la-brand">' + esc(loc(s.title)) +
+        '</span><span class="la-meta">' + meta + '</span></div></div><div class="la-timer-col"><span class="la-short">' +
+        esc(loc(spec.shortTitle)) + '</span><span class="la-timer" data-until="' + delay.until + '"></span></div></div>' +
         '<div class="la-body">' + esc(loc(spec.statusBody)) + "</div>" +
-        '<div class="la-meta">' + meta + "</div>" +
         '<div class="la-bars">' + bars + "</div>" +
         '<span class="stages">' +
         stages +
@@ -789,7 +859,6 @@ function render() {
   renderedModal = modal;
   renderedLine = active;
   lastStamp = stamp();
-  syncAmbience(false);
 }
 function stamp() {
   const now = previewNow();
@@ -804,6 +873,12 @@ function stamp() {
 }
 function updateCounter() {
   const now = previewNow();
+  const sbTime = $("statusTime");
+  if (sbTime) {
+    sbTime.textContent = typeof previewHour === "number"
+      ? String(previewHour).padStart(2, "0") + ":00"
+      : new Date(now).toLocaleTimeString(tr("tr-TR", "en-GB"), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  }
   for (const counter of $("phone").querySelectorAll("[data-until]")) {
     const seconds = Math.max(0, Math.ceil((Number(counter.dataset.until) - now) / 1000));
     const hours = Math.floor(seconds / 3600);
@@ -815,6 +890,7 @@ function updateCounter() {
 }
 function grant(run, action, now) {
   if (action === "gate") clearGate(run, now);
+  else if (action === "reduce-wait") reduceWait(run, now, 900000);
   else if (reachedEnd(run, now)) state.runs[run.id] = newRun(run.id, now, run.endings, run.tableRead);
   save();
 }
@@ -905,32 +981,64 @@ document.addEventListener("click", (event) => {
       expanded = expanded === id ? null : id;
       sound(SWITCH);
       break;
-    case "connect":
+    case "connect": {
+      const prev = active;
       openRun(id);
-      sound(SWITCH);
+      sound(active && active !== prev ? (SOUNDS.chatEnter || SWITCH) : SWITCH, active && active !== prev ? 0.36 : 0.3);
       break;
+    }
     case "notice":
       active = id;
-      sound(SWITCH);
+      sound(SOUNDS.chatEnter || SWITCH, 0.36);
       break;
     case "toggle-island":
       islandExpanded = !islandExpanded;
       sound(SWITCH);
       break;
+    case "hide-inbox":
+      inboxHidden = true;
+      expanded = null;
+      sound(SWITCH);
+      break;
+    case "show-inbox":
+      inboxHidden = false;
+      sound(SWITCH);
+      break;
     case "home":
       if (scene === "tableRead") {
+        sound(SOUNDS.chatExit || SWITCH, 0.36);
         setScene("play");
         return;
       }
       active = null;
       expanded = null;
-      sound(SWITCH);
+      inboxHidden = false;
+      sound(SOUNDS.chatExit || SWITCH, 0.36);
       break;
     case "settings":
       restoreNote = "";
       modal = "settings";
       sound(SWITCH);
       break;
+    case "wallpapers":
+      restoreNote = "";
+      modal = "wallpapers";
+      sound(SWITCH);
+      break;
+    case "select-wallpaper": {
+      const target = id === "open_line" ? "open_line" : "adalar";
+      if (isWallpaperUnlocked(target)) {
+        state.wallpaper = target;
+        requestedHour = -1;
+        updateWallpaper();
+        sound(SWITCH);
+      } else {
+        ad = { action: "wallpaper", wallpaperId: target };
+        modal = "ad";
+        sound(SWITCH);
+      }
+      break;
+    }
     case "paywall":
       restoreNote = "";
       modal = "purchase";
@@ -960,10 +1068,6 @@ document.addEventListener("click", (event) => {
       state.muted = !state.muted;
       sound(SWITCH);
       break;
-    case "ambience-mute":
-      state.ambienceMuted = !state.ambienceMuted;
-      sound(SWITCH);
-      break;
     case "reset-line": {
       const targetId = id || active;
       if (targetId && state.runs[targetId]) {
@@ -983,11 +1087,12 @@ document.addEventListener("click", (event) => {
       if (!skipWait(run, now)) return;
       sound(SOUNDS.skip || SWITCH, 0.34);
       break;
+    case "reduce-wait":
     case "replay":
     case "gate":
       if (!run || (action === "replay" && !reachedEnd(run, now))) return;
       if (state.paid) {
-        grant(run, action, now);
+        if (action !== "reduce-wait") grant(run, action, now);
         sound(action === "gate" ? (SOUNDS.posEnd || SWITCH) : SWITCH, 0.34);
       } else {
         ad = { id: active, session: run.session, action };
@@ -996,18 +1101,83 @@ document.addEventListener("click", (event) => {
       }
       break;
     case "reward":
+      if (ad?.action === "wallpaper") {
+        state.unlockedWallpapers = Array.from(new Set([...(state.unlockedWallpapers || []), ad.wallpaperId]));
+        state.wallpaper = ad.wallpaperId;
+        requestedHour = -1;
+        updateWallpaper();
+        sound(SOUNDS.posEnd || SWITCH, 0.34);
+        ad = null;
+        modal = "wallpapers";
+        break;
+      }
       if (ad && run?.session === ad.session && active === ad.id) {
         grant(run, ad.action, now);
-        sound(SOUNDS.posEnd || SWITCH, 0.34);
+        sound(ad.action === "reduce-wait" ? (SOUNDS.skip || SWITCH) : (SOUNDS.posEnd || SWITCH), 0.34);
       }
       ad = null;
       modal = null;
       break;
   }
-  syncAmbience(true);
   save();
   render();
 });
+let inboxDrag = null;
+let suppressInboxClickUntil = 0;
+document.addEventListener("pointerdown", (event) => {
+  if (active || modal) return;
+  const scroll = event.target.closest(".inbox-scroll");
+  const hiddenWrap = event.target.closest(".inbox-hidden-wrap");
+  if (scroll && scroll.scrollTop <= 2) {
+    inboxDrag = { mode: "hide", y0: event.clientY, x0: event.clientX, el: scroll, moved: false };
+  } else if (hiddenWrap) {
+    inboxDrag = { mode: "show", y0: event.clientY, x0: event.clientX, el: hiddenWrap, moved: false };
+  }
+});
+document.addEventListener("pointermove", (event) => {
+  if (!inboxDrag) return;
+  const dy = event.clientY - inboxDrag.y0;
+  const dx = event.clientX - inboxDrag.x0;
+  if (inboxDrag.mode === "hide" && dy > 10 && dy > Math.abs(dx) * 1.2) {
+    inboxDrag.moved = true;
+    inboxDrag.el.style.transform = "translateY(" + Math.min(dy * 0.45, 96) + "px)";
+  }
+});
+const finishInboxDrag = (event) => {
+  if (!inboxDrag) return;
+  const d = inboxDrag;
+  inboxDrag = null;
+  d.el.style.transform = "";
+  const dy = event.clientY - d.y0;
+  const dx = event.clientX - d.x0;
+  if (d.mode === "hide" && dy > 54 && dy > Math.abs(dx) * 1.2) {
+    suppressInboxClickUntil = Date.now() + 260;
+    inboxHidden = true;
+    expanded = null;
+    sound(SWITCH);
+    render();
+  } else if (d.mode === "show" && dy < -28 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+    suppressInboxClickUntil = Date.now() + 260;
+    inboxHidden = false;
+    sound(SWITCH);
+    render();
+  } else if (d.moved && dy > 18) {
+    suppressInboxClickUntil = Date.now() + 200;
+  }
+};
+document.addEventListener("pointerup", finishInboxDrag);
+document.addEventListener("pointercancel", () => {
+  if (inboxDrag) {
+    inboxDrag.el.style.transform = "";
+    inboxDrag = null;
+  }
+});
+document.addEventListener("click", (event) => {
+  if (Date.now() < suppressInboxClickUntil && event.target.closest("#screen")) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+}, true);
 function refresh() {
   const now = previewNow();
   if (modal && !active) updateWallpaper(new Date(now));
@@ -1025,12 +1195,101 @@ function refresh() {
     render();
   } else updateCounter();
 }
+if (typeof CHAT_BG_WARM_ROSE !== "undefined" && CHAT_BG_WARM_ROSE) {
+  document.documentElement.style.setProperty("--chat-bg-warm", 'url("' + CHAT_BG_WARM_ROSE + '")');
+}
+if (typeof CHAT_BG_WARM_ROSE_NIGHT !== "undefined" && CHAT_BG_WARM_ROSE_NIGHT) {
+  document.documentElement.style.setProperty("--chat-bg-warm-night", 'url("' + CHAT_BG_WARM_ROSE_NIGHT + '")');
+}
 initializeWallpaper();
+let edgeSwipe = null;
+document.addEventListener("pointerdown", (event) => {
+  if (reviewMode || !active || modal) return;
+  const phone = $("phone");
+  if (!phone || !event.target.closest("#screen")) return;
+  const rect = phone.getBoundingClientRect();
+  const scale = rect.width / 393 || 1;
+  const localX = (event.clientX - rect.left) / scale;
+  if (localX <= 28) {
+    edgeSwipe = { x0: event.clientX, y0: event.clientY, scale, active: false };
+  }
+});
+const clearEdgeBlur = () => {
+  const phone = $("phone"), screen = $("screen"), wp = $("wallpaper");
+  if (phone) phone.style.removeProperty("--chat-bg-alpha");
+  if (screen) {
+    screen.style.transform = "";
+    screen.style.filter = "";
+    screen.style.opacity = "";
+  }
+  if (wp) {
+    wp.style.filter = "";
+    wp.style.transform = "";
+  }
+};
+document.addEventListener("pointermove", (event) => {
+  if (!edgeSwipe) return;
+  const dx = (event.clientX - edgeSwipe.x0) / edgeSwipe.scale;
+  const dy = (event.clientY - edgeSwipe.y0) / edgeSwipe.scale;
+  if (!edgeSwipe.active) {
+    if (dx > 8 && dx > Math.abs(dy) * 1.15) edgeSwipe.active = true;
+    else if (Math.abs(dy) > 14) { edgeSwipe = null; return; }
+  }
+  if (edgeSwipe.active) {
+    const p = Math.min(1, Math.max(0, dx / 200));
+    const phone = $("phone"), screen = $("screen"), wp = $("wallpaper");
+    if (phone) phone.style.setProperty("--chat-bg-alpha", String((1 - p * 0.94).toFixed(3)));
+    if (screen) {
+      screen.style.filter = "blur(" + (p * 20).toFixed(1) + "px)";
+      screen.style.opacity = String((1 - p * 0.9).toFixed(3));
+      screen.style.transform = "scale(" + (1 - p * 0.035).toFixed(3) + ")";
+    }
+    if (wp) {
+      wp.style.filter = "blur(" + ((1 - p) * 18).toFixed(1) + "px)";
+      wp.style.transform = "scale(" + (1 + (1 - p) * 0.04).toFixed(3) + ")";
+    }
+  }
+});
+const finishEdgeSwipe = (event) => {
+  if (!edgeSwipe) return;
+  const s = edgeSwipe;
+  edgeSwipe = null;
+  const dx = (event.clientX - s.x0) / s.scale;
+  const p = Math.min(1, Math.max(0, dx / 200));
+  clearEdgeBlur();
+  if (s.active && dx > 95) {
+    suppressInboxClickUntil = Date.now() + 260;
+    skipNextTransition = p > 0.72;
+    active = null;
+    expanded = null;
+    inboxHidden = false;
+    sound(SOUNDS.chatExit || SWITCH, 0.36);
+    save();
+    render();
+  }
+};
+document.addEventListener("pointerup", finishEdgeSwipe);
+document.addEventListener("pointercancel", () => {
+  if (edgeSwipe) {
+    edgeSwipe = null;
+    clearEdgeBlur();
+  }
+});
 if (!reviewMode) {
+  const fitStage = () => {
+    const st = $("phoneStage");
+    if (!st) return;
+    if (window.innerWidth <= 630) { st.style.removeProperty("--phone-scale"); return; }
+    const availH = window.innerWidth >= 860
+      ? Math.max(520, window.innerHeight - 28)
+      : Math.max(480, window.innerHeight - 96);
+    st.style.setProperty("--phone-scale", String(Number(Math.min(1, availH / 852).toFixed(3))));
+  };
+  fitStage();
+  window.addEventListener("resize", fitStage);
   setScene("play");
   setInterval(refresh, 500);
   document.addEventListener("visibilitychange", () => {
-    syncAmbience(false);
     if (!document.hidden) {
       resumeReading = true;
       render();

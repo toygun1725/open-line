@@ -5,20 +5,32 @@ import UIKit
 struct NightInboxView: View {
     @Bindable var directory: LineDirectory
     let onSettings: () -> Void
+    var onWallpapers: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var isInboxHidden = false
+    @State private var dragOffset: CGFloat = 0
 
     var body: some View {
         let profile = directory.profile
         let tr = profile.language == .tr
         ZStack {
-            HourlyCityView().ignoresSafeArea()
-            LinearGradient(stops: [
-                .init(color: Color(red: 0.08, green: 0.14, blue: 0.20).opacity(0.40), location: 0),
-                .init(color: .black.opacity(0.32), location: 0.27),
-                .init(color: .clear, location: 0.55),
-                .init(color: .black.opacity(0.16), location: 1)
-            ], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            if profile.wallpaper == .adalar {
+                HourlyCityView().ignoresSafeArea()
+                LinearGradient(stops: [
+                    .init(color: Color(red: 0.08, green: 0.14, blue: 0.20).opacity(0.40), location: 0),
+                    .init(color: .black.opacity(0.32), location: 0.27),
+                    .init(color: .clear, location: 0.55),
+                    .init(color: .black.opacity(0.16), location: 1)
+                ], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            } else {
+                StaticDoorWallpaperView().ignoresSafeArea()
+                LinearGradient(
+                    colors: [.black.opacity(0.28), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                ).ignoresSafeArea()
+            }
             content(profile, tr: tr)
         }
         .foregroundStyle(.white)
@@ -28,19 +40,31 @@ struct NightInboxView: View {
     private func content(_ profile: PlayerProfile, tr: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(profile.catalog.appTitle.text(for: profile.language))
-                    .font(.system(.title2, design: .serif)).accessibilityAddTraits(.isHeader)
+                Image("OpenLineWordmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 38)
+                    .shadow(color: .black.opacity(0.65), radius: 5, y: 1.5)
+                    .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+                    .accessibilityLabel("Open Line")
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button(action: onSettings) {
-                    Image(systemName: "gearshape").frame(width: 44, height: 44)
-                }.buttonStyle(.plain).modifier(InboxGlass(radius: 22))
-                    .accessibilityLabel(tr ? "Ayarlar" : "Settings")
+                HStack(spacing: 8) {
+                    Button(action: onWallpapers) {
+                        Image(systemName: "photo.on.rectangle.angled").frame(width: 44, height: 44)
+                    }.buttonStyle(.plain).modifier(InboxGlass(radius: 22))
+                        .accessibilityLabel(tr ? "Duvar Kâğıtları" : "Wallpapers")
+                    Button(action: onSettings) {
+                        Image(systemName: "gearshape").frame(width: 44, height: 44)
+                    }.buttonStyle(.plain).modifier(InboxGlass(radius: 22))
+                        .accessibilityLabel(tr ? "Ayarlar" : "Settings")
+                }
             }
             .padding(.horizontal, 6)
             TimelineView(.everyMinute) { time in
                 VStack(spacing: 3) {
                     Text(time.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                        .font(.subheadline.weight(.semibold)).tracking(0.7)
+                        .font(.title3.weight(.semibold)).tracking(0.4)
                     Text(time.date, style: .time)
                         .font(.system(size: verticalSizeClass == .compact ? 40 : 88, weight: .thin)).monospacedDigit()
                         .minimumScaleFactor(0.62).lineLimit(1)
@@ -50,17 +74,114 @@ struct NightInboxView: View {
                 .shadow(color: .black.opacity(0.6), radius: 7, y: 2)
             }.padding(.top, verticalSizeClass == .compact ? 0 : 19).padding(.horizontal, 6)
             GeometryReader { area in
-                ScrollView(.vertical) {
-                    messages
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
-                        .frame(minHeight: area.size.height, alignment: .bottom)
-                        .padding(.bottom, min(area.size.height * 0.48, 230))
+                if isInboxHidden {
+                    VStack {
+                        Spacer()
+                        hiddenInboxPill(tr: tr)
+                            .padding(.bottom, 18)
+                    }
+                    .frame(width: area.size.width, height: area.size.height)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .gesture(
+                        DragGesture(minimumDistance: 18)
+                            .onEnded { value in
+                                if value.translation.height < -24 {
+                                    setInboxHidden(false)
+                                }
+                            }
+                    )
+                } else {
+                    ScrollView(.vertical) {
+                        messages
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 12)
+                            .frame(minHeight: area.size.height, alignment: .bottom)
+                            .padding(.bottom, min(area.size.height * 0.48, 230))
+                    }
+                    .scrollIndicators(.hidden)
+                    .offset(y: max(0, dragOffset))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 24)
+                            .onChanged { value in
+                                if value.translation.height > 12,
+                                   abs(value.translation.height) > abs(value.translation.width) * 1.4 {
+                                    dragOffset = min(value.translation.height * 0.45, 96)
+                                }
+                            }
+                            .onEnded { value in
+                                if value.translation.height > 72,
+                                   abs(value.translation.height) > abs(value.translation.width) * 1.3 {
+                                    dragOffset = 0
+                                    setInboxHidden(true)
+                                } else {
+                                    withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+                                        dragOffset = 0
+                                    }
+                                }
+                            }
+                    )
                 }
-                .scrollIndicators(.hidden)
             }
             .padding(.horizontal, -16)
         }.padding(.horizontal, 16)
+    }
+
+    private func setInboxHidden(_ hidden: Bool) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86)) {
+            isInboxHidden = hidden
+        }
+    }
+
+    private var unreadSummary: (unreadCount: Int, waitingForReply: Bool) {
+        var unread = 0
+        var waiting = false
+        for line in directory.lines {
+            let locked = !line.activeStory.isFree && !line.isAllAccessUnlocked
+            guard !locked else { continue }
+            unread += line.unreadMessageCount
+            if case .awaitingChoice = line.inboxState {
+                waiting = true
+            }
+        }
+        return (unread, waiting)
+    }
+
+    private func hiddenInboxPill(tr: Bool) -> some View {
+        let summary = unreadSummary
+        let hasAlert = summary.unreadCount > 0 || summary.waitingForReply
+        let label: String
+        if summary.unreadCount > 0 {
+            label = tr
+                ? "\(summary.unreadCount) yeni bildirim var"
+                : (summary.unreadCount == 1 ? "1 new notification" : "\(summary.unreadCount) new notifications")
+        } else if summary.waitingForReply {
+            label = tr ? "Yeni bildirimler var" : "New notifications"
+        } else {
+            label = tr ? "Bildirimleri göster" : "Show notifications"
+        }
+        return Button {
+            setInboxHidden(false)
+        } label: {
+            HStack(spacing: 8) {
+                if hasAlert {
+                    Circle()
+                        .fill(Color(red: 0.94, green: 0.56, blue: 0.62))
+                        .frame(width: 8, height: 8)
+                }
+                Text(label)
+                    .font(.subheadline.weight(.semibold))
+                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                Image(systemName: "chevron.up")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .modifier(InboxGlass(radius: 22, shade: Color(red: 0.08, green: 0.13, blue: 0.18), isClearLiquid: true))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private var messages: some View {
@@ -82,6 +203,7 @@ struct NightInboxView: View {
 private struct InboxGlass: ViewModifier {
     let radius: CGFloat
     var shade = Color(red: 0.08, green: 0.13, blue: 0.18)
+    var isClearLiquid = true
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @ViewBuilder
@@ -90,14 +212,44 @@ private struct InboxGlass: ViewModifier {
         if reduceTransparency {
             content.background(shade, in: shape)
         } else if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.tint(shade.opacity(0.58)), in: shape)
-                .environment(\.colorScheme, .dark)
+            if isClearLiquid {
+                content.glassEffect(.clear.tint(shade.opacity(0.24)).interactive(), in: shape)
+                    .environment(\.colorScheme, .dark)
+            } else {
+                content.glassEffect(.regular.tint(shade.opacity(0.32)), in: shape)
+                    .environment(\.colorScheme, .dark)
+            }
         } else {
-            content.background(shade.opacity(0.5), in: shape)
-                .background(.regularMaterial, in: shape)
-                .overlay(shape.strokeBorder(.white.opacity(0.22)).allowsHitTesting(false))
+            content
+                .background(shade.opacity(isClearLiquid ? 0.24 : 0.38), in: shape)
+                .background(isClearLiquid ? .ultraThinMaterial : .thinMaterial, in: shape)
+                .overlay(
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.46), .white.opacity(0.10), .white.opacity(0.24)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
+                    .allowsHitTesting(false)
+                )
+                .shadow(color: .black.opacity(0.24), radius: 14, y: 6)
                 .environment(\.colorScheme, .dark)
         }
+    }
+}
+
+private struct StaticDoorWallpaperView: View {
+    var body: some View {
+        Color(red: 0.08, green: 0.02, blue: 0.02)
+            .overlay {
+                Image("DoorWallpaper")
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipped()
+            .accessibilityHidden(true)
     }
 }
 
@@ -187,6 +339,7 @@ private struct InboxMessageView: View {
                         Text(latest?.text ?? s.invitation.text(for: lang)).font(.subheadline)
                             .lineLimit(expanded ? nil : 2)
                     }
+                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 6) {
                         if !locked {

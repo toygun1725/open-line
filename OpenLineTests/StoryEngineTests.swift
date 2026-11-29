@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import OpenLine
 
@@ -241,10 +242,104 @@ final class StoryEngineTests: XCTestCase {
         XCTAssertEqual(icePlan.first?.soundName, "notif_ice_blue.wav")
 
         let hub = try directory(root)
-        hub.profile.isAmbienceMuted = true
+        hub.profile.isMuted = true
         hub.profile.isHapticsMuted = true
         let reloaded = try directory(root)
-        XCTAssertTrue(reloaded.profile.isAmbienceMuted)
+        XCTAssertTrue(reloaded.profile.isMuted)
         XCTAssertTrue(reloaded.profile.isHapticsMuted)
+    }
+
+    func testRewardedAdReducesActiveWaitOncePerDelay() async throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var requests = 0
+        let hub = try directory(root) {
+            requests += 1
+            return .earned
+        }
+        let table = hub.lines[0]
+        hub.open(table)
+        for _ in 0..<2 {
+            let choice = try XCTUnwrap(table.timeline.last)
+            table.selectChoice(eventID: choice.id, optionIndex: 0, now: choice.fireDate)
+        }
+        let delayIdx = try XCTUnwrap(table.timeline.firstIndex {
+            if case .delayStart = $0.kind { return true }
+            return false
+        })
+        guard case .delayStart(_, let startDate, let endDate) = table.timeline[delayIdx].kind else {
+            return XCTFail("Expected delayStart")
+        }
+        table.syncClock(now: startDate.addingTimeInterval(5))
+        XCTAssertNotNil(table.activeDelayEvent)
+        let firstReduced = await table.watchAdToReduceWait(seconds: 900)
+        XCTAssertTrue(firstReduced)
+        XCTAssertEqual(requests, 1)
+        XCTAssertTrue(table.didReduceActiveWaitByAd)
+        if case .delayStart(_, _, let reducedEnd) = table.activeDelayEvent?.kind {
+            XCTAssertLessThan(reducedEnd, endDate.addingTimeInterval(-800))
+        } else {
+            XCTFail("Expected active delay to remain with remaining reduced time")
+        }
+
+        let secondReduced = await table.watchAdToReduceWait(seconds: 900)
+        XCTAssertFalse(secondReduced)
+        XCTAssertEqual(requests, 1)
+    }
+
+    func testWallpaperSelectionPersistsAcrossReloads() async throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var result = RewardResult.cancelled
+        var requests = 0
+        let hub = try directory(root) {
+            requests += 1
+            return result
+        }
+        XCTAssertEqual(hub.profile.wallpaper, .openLine)
+        XCTAssertFalse(hub.profile.isWallpaperUnlocked(.adalar))
+        XCTAssertFalse(hub.profile.selectWallpaper(.adalar))
+
+        let cancelled = await hub.profile.unlockWallpaperWithAd(.adalar)
+        XCTAssertFalse(cancelled)
+        XCTAssertEqual(requests, 1)
+        XCTAssertEqual(hub.profile.wallpaper, .openLine)
+
+        result = .earned
+        let earned = await hub.profile.unlockWallpaperWithAd(.adalar)
+        XCTAssertTrue(earned)
+        XCTAssertEqual(requests, 2)
+        XCTAssertTrue(hub.profile.isWallpaperUnlocked(.adalar))
+        XCTAssertEqual(hub.profile.wallpaper, .adalar)
+
+        let reloaded = try directory(root)
+        XCTAssertTrue(reloaded.profile.isWallpaperUnlocked(.adalar))
+        XCTAssertEqual(reloaded.profile.wallpaper, .adalar)
+        XCTAssertTrue(reloaded.profile.selectWallpaper(.openLine))
+        XCTAssertTrue(reloaded.profile.selectWallpaper(.adalar))
+
+        let rootPaid = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: rootPaid) }
+        let paidHub = try directory(rootPaid) { XCTFail("Paid user should unlock Adalar without an ad"); return .unavailable }
+        paidHub.profile.applyAllAccessUnlock()
+        XCTAssertTrue(paidHub.profile.isWallpaperUnlocked(.adalar))
+        XCTAssertTrue(paidHub.profile.selectWallpaper(.adalar))
+    }
+
+    func testNightPaletteActivatesDuringNightHours() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let dayDate = DateComponents(calendar: calendar, timeZone: calendar.timeZone, year: 2026, month: 11, day: 29, hour: 14, minute: 0).date!
+        let eveningDate = DateComponents(calendar: calendar, timeZone: calendar.timeZone, year: 2026, month: 11, day: 29, hour: 22, minute: 0).date!
+        let preDawnDate = DateComponents(calendar: calendar, timeZone: calendar.timeZone, year: 2026, month: 11, day: 29, hour: 3, minute: 30).date!
+
+        XCTAssertFalse(StoryPalette.isNightTime(date: dayDate, calendar: calendar))
+        XCTAssertTrue(StoryPalette.isNightTime(date: eveningDate, calendar: calendar))
+        XCTAssertTrue(StoryPalette.isNightTime(date: preDawnDate, calendar: calendar))
+
+        let dayWarm = StoryPalette.palette(for: .warmRose, isNight: false)
+        let nightWarm = StoryPalette.palette(for: .warmRose, isNight: true)
+        XCTAssertNotEqual(dayWarm.plateTop, nightWarm.plateTop)
+        XCTAssertNotEqual(dayWarm.wellBg, nightWarm.wellBg)
     }
 }

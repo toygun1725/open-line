@@ -151,6 +151,19 @@ function skipWait(run, now) {
   }
   return true;
 }
+function reduceWait(run, now, ms = 900000) {
+  if (!run || state.paid) return false;
+  const idx = run.events.findLastIndex((e) => e.at <= now && e.kind === "delay" && e.until > now);
+  if (idx < 0 || run.events[idx].adReduced) return false;
+  const reduction = Math.min(run.events[idx].until - now, ms);
+  run.events[idx].until -= reduction;
+  run.events[idx].adReduced = true;
+  for (let i = idx + 1; i < run.events.length; i++) {
+    run.events[i].at -= reduction;
+    if (run.events[i].until != null) run.events[i].until -= reduction;
+  }
+  return true;
+}
 function reachedEnd(run, now) {
   const last = run?.events.at(-1);
   return last?.kind === "ending" && last.at <= now ? last : null;

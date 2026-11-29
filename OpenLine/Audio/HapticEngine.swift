@@ -74,6 +74,13 @@ final class HapticEngine {
         triggerIncomingMessage(theme: .warmRose)
     }
 
+    func selectionTick() {
+        guard !isMuted else { return }
+        #if canImport(UIKit)
+        UISelectionFeedbackGenerator().selectionChanged()
+        #endif
+    }
+
     func triggerHeartbeatPulse() {
         guard !isMuted else { return }
         #if canImport(CoreHaptics)
