@@ -20,6 +20,7 @@ final class PlayerProfile {
     var isHapticsMuted: Bool { didSet { haptics?.isMuted = isHapticsMuted; persist() } }
     var wallpaper: HomeWallpaper { didSet { persist() } }
     private(set) var unlockedWallpapers: Set<HomeWallpaper>
+    private(set) var mutedStoryIDs: Set<String>
     private(set) var isAllAccessUnlocked: Bool
     var showPaywallSheet = false
     var isWatchingWallpaperAd = false
@@ -45,6 +46,7 @@ final class PlayerProfile {
         if loadedWallpaper == .adalar { unlockedSet.insert(.adalar) }
         unlockedWallpapers = unlockedSet
         wallpaper = loadedWallpaper
+        mutedStoryIDs = Set(saved?.mutedStoryIDs ?? [])
         isAllAccessUnlocked = saved?.isAllAccessUnlocked ?? false
         sound?.isMuted = isMuted
         haptics?.isMuted = isHapticsMuted
@@ -52,6 +54,19 @@ final class PlayerProfile {
 
     func resolvedMessageFont(for theme: StoryThemeID) -> AppFontStyle {
         fontStyle == .automatic ? theme.defaultMessageFontStyle : fontStyle
+    }
+
+    func isStoryMuted(_ storyID: String) -> Bool {
+        mutedStoryIDs.contains(storyID)
+    }
+
+    func toggleStoryMuted(_ storyID: String) {
+        if mutedStoryIDs.contains(storyID) {
+            mutedStoryIDs.remove(storyID)
+        } else {
+            mutedStoryIDs.insert(storyID)
+        }
+        persist()
     }
 
     func isWallpaperUnlocked(_ choice: HomeWallpaper) -> Bool {
@@ -110,7 +125,8 @@ final class PlayerProfile {
             fontStyle: fontStyle, replyFontStyle: replyFontStyle, chatTextSize: chatTextSize, isMuted: isMuted,
             isAmbienceMuted: true, isHapticsMuted: isHapticsMuted,
             isAllAccessUnlocked: isAllAccessUnlocked, wallpaper: wallpaper,
-            unlockedWallpapers: Array(unlockedWallpapers)))
+            unlockedWallpapers: Array(unlockedWallpapers),
+            mutedStoryIDs: Array(mutedStoryIDs).sorted()))
     }
 }
 
@@ -194,8 +210,23 @@ final class LineDirectory {
         home(playSound: false)
     }
 
+    func toggleMute(for line: StoryEngine) {
+        profile.toggleStoryMuted(line.activeStory.id)
+        scheduleNotifications()
+        profile.haptics?.selectionTick()
+    }
+
+    func reset(_ line: StoryEngine) {
+        if conversation?.activeStory.id == line.activeStory.id {
+            conversation = nil
+        }
+        line.resetLine()
+        expandedID = nil
+        profile.haptics?.selectionTick()
+    }
+
     func scheduleNotifications(now: Date = Date()) {
-        let plans = lines.filter(\.hasStarted).map { line in
+        let plans = lines.filter { $0.hasStarted && !profile.isStoryMuted($0.activeStory.id) }.map { line in
             NotificationCoordinator.buildPlan(from: line.timeline, language: profile.language,
                 senderName: line.activeStory.senderName.text(for: profile.language), now: now,
                 storyID: line.activeStory.id, sessionID: line.sessionID,

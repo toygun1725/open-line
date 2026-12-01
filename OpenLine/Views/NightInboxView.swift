@@ -11,6 +11,8 @@ struct NightInboxView: View {
     @State private var isInboxHidden = false
     @State private var dragOffset: CGFloat = 0
     @State private var hiddenDragOffset: CGFloat = 0
+    @State private var swipedStoryID: String? = nil
+    @State private var resetCandidate: StoryEngine? = nil
 
     var body: some View {
         let profile = directory.profile
@@ -36,6 +38,27 @@ struct NightInboxView: View {
         }
         .foregroundStyle(.white)
         .environment(\.locale, Locale(identifier: tr ? "tr_TR" : "en_US"))
+        .confirmationDialog(
+            tr ? "Hikâyeyi sıfırla?" : "Reset story?",
+            isPresented: Binding(
+                get: { resetCandidate != nil },
+                set: { if !$0 { resetCandidate = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: resetCandidate
+        ) { candidate in
+            Button(tr ? "Sıfırla" : "Reset", role: .destructive) {
+                directory.reset(candidate)
+                resetCandidate = nil
+            }
+            Button(tr ? "Vazgeç" : "Cancel", role: .cancel) {
+                resetCandidate = nil
+            }
+        } message: { _ in
+            Text(tr
+                ? "Bu sohbetteki ilerlemen silinecek ve hikâye baştan başlayacak."
+                : "Your progress in this chat will be cleared and the story will start over.")
+        }
     }
 
     private func content(_ profile: PlayerProfile, tr: Bool) -> some View {
@@ -143,6 +166,9 @@ struct NightInboxView: View {
     }
 
     private func setInboxHidden(_ hidden: Bool) {
+        if hidden {
+            swipedStoryID = nil
+        }
         withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86)) {
             isInboxHidden = hidden
         }
@@ -203,13 +229,46 @@ struct NightInboxView: View {
         VStack(spacing: 8) {
             ForEach(directory.lines, id: \.activeStory.id) { line in
                 let story = line.activeStory
+                let locked = !story.isFree && !line.isAllAccessUnlocked
+                let canSwipe = line.hasStarted && !locked
+                let isMuted = directory.profile.isStoryMuted(story.id)
                 let expanded = directory.expandedID == story.id
-                InboxMessageView(line: line, expanded: expanded,
-                    onExpand: {
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                            directory.expandedID = expanded ? nil : story.id
+                let tr = directory.profile.language == .tr
+                SwipeableInboxRow(
+                    storyID: story.id,
+                    canSwipe: canSwipe,
+                    isMuted: isMuted,
+                    tr: tr,
+                    swipedStoryID: $swipedStoryID,
+                    onToggleMute: {
+                        directory.toggleMute(for: line)
+                    },
+                    onRequestReset: {
+                        resetCandidate = line
+                    }
+                ) {
+                    InboxMessageView(
+                        line: line,
+                        expanded: expanded,
+                        isMuted: isMuted,
+                        onExpand: {
+                            swipedStoryID = nil
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                directory.expandedID = expanded ? nil : story.id
+                            }
+                        },
+                        onOpen: {
+                            if swipedStoryID == story.id {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+                                    swipedStoryID = nil
+                                }
+                            } else {
+                                swipedStoryID = nil
+                                directory.open(line)
+                            }
                         }
-                    }, onOpen: { directory.open(line) })
+                    )
+                }
             }
         }
     }
@@ -301,9 +360,139 @@ private struct HourlyCityView: View {
     }
 }
 
+private struct SwipeableInboxRow<Content: View>: View {
+    let storyID: String
+    let canSwipe: Bool
+    let isMuted: Bool
+    let tr: Bool
+    @Binding var swipedStoryID: String?
+    let onToggleMute: () -> Void
+    let onRequestReset: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dragX: CGFloat = 0
+
+    private let actionWidth: CGFloat = 156
+
+    private var isOpen: Bool { swipedStoryID == storyID }
+
+    private var currentOffset: CGFloat {
+        guard canSwipe else { return 0 }
+        let base = isOpen ? -actionWidth : 0
+        return min(0, max(-actionWidth - 20, base + dragX))
+    }
+
+    private var revealedWidth: CGFloat {
+        max(0, -currentOffset)
+    }
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            if canSwipe && revealedWidth > 2 {
+                HStack(spacing: 8) {
+                    Button {
+                        close()
+                        onToggleMute()
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: isMuted ? "bell.fill" : "bell.slash.fill")
+                                .font(.body.weight(.semibold))
+                            Text(tr ? (isMuted ? "Sesi Aç" : "Sessize Al") : (isMuted ? "Unmute" : "Mute"))
+                                .font(.caption2.weight(.semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 74)
+                        .frame(maxHeight: .infinity)
+                        .background(
+                            Color(red: 0.22, green: 0.26, blue: 0.34).opacity(0.92),
+                            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        close()
+                        onRequestReset()
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.body.weight(.semibold))
+                            Text(tr ? "Sıfırla" : "Reset")
+                                .font(.caption2.weight(.semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 74)
+                        .frame(maxHeight: .infinity)
+                        .background(
+                            Color(red: 0.84, green: 0.22, blue: 0.24).opacity(0.94),
+                            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(width: actionWidth)
+                .opacity(min(1, Double(revealedWidth / 44)))
+            }
+
+            content()
+                .offset(x: currentOffset)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 16)
+                        .onChanged { value in
+                            guard canSwipe else { return }
+                            if abs(value.translation.width) > abs(value.translation.height) * 1.35 {
+                                dragX = value.translation.width
+                            }
+                        }
+                        .onEnded { value in
+                            guard canSwipe else {
+                                dragX = 0
+                                return
+                            }
+                            let isHorizontal = abs(value.translation.width) > abs(value.translation.height) * 1.25
+                            let shouldOpen: Bool
+                            if isHorizontal {
+                                if isOpen {
+                                    shouldOpen = value.translation.width < 44
+                                } else {
+                                    shouldOpen = value.translation.width < -52
+                                }
+                            } else {
+                                shouldOpen = isOpen
+                            }
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+                                dragX = 0
+                                swipedStoryID = shouldOpen ? storyID : (isOpen ? nil : swipedStoryID)
+                            }
+                        }
+                )
+        }
+        .clipped()
+        .accessibilityAction(named: tr ? (isMuted ? "Sesi Aç" : "Sessize Al") : (isMuted ? "Unmute" : "Mute")) {
+            if canSwipe { onToggleMute() }
+        }
+        .accessibilityAction(named: tr ? "Hikâyeyi Sıfırla" : "Reset Story") {
+            if canSwipe { onRequestReset() }
+        }
+    }
+
+    private func close() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+            dragX = 0
+            if swipedStoryID == storyID {
+                swipedStoryID = nil
+            }
+        }
+    }
+}
+
 private struct InboxMessageView: View {
     let line: StoryEngine
     let expanded: Bool
+    let isMuted: Bool
     let onExpand: () -> Void
     let onOpen: () -> Void
 
@@ -360,10 +549,18 @@ private struct InboxMessageView: View {
                         if !locked {
                             statePill(for: inboxState, latestDate: latest?.date, tr: tr)
                         }
-                        Image(systemName: locked ? "lock" : expanded ? "chevron.down" : "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .accessibilityHidden(!locked)
-                            .accessibilityLabel(tr ? "Kilitli" : "Locked")
+                        HStack(spacing: 6) {
+                            if !locked && isMuted {
+                                Image(systemName: "bell.slash.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.68))
+                                    .accessibilityLabel(tr ? "Sessizde" : "Muted")
+                            }
+                            Image(systemName: locked ? "lock" : expanded ? "chevron.down" : "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .accessibilityHidden(!locked)
+                                .accessibilityLabel(tr ? "Kilitli" : "Locked")
+                        }
                     }
                     .foregroundStyle(.white.opacity(0.84))
                     .padding(.top, 3)

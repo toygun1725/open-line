@@ -7,7 +7,7 @@ const isChatNight = (now = previewNow()) => {
   return h >= 19 || h < 7;
 };
 const TEXT_SIZE_MAP = { small: 14, normal: 16, large: 18, extraLarge: 20 };
-const blank = () => ({ lang: "tr", paid: false, muted: false, font: "auto", replyFont: "plusJakarta", textSize: "normal", wallpaper: "open_line", unlockedWallpapers: [], runs: {} });
+const blank = () => ({ lang: "tr", paid: false, muted: false, mutedStories: [], font: "auto", replyFont: "plusJakarta", textSize: "normal", wallpaper: "open_line", unlockedWallpapers: [], runs: {} });
 const isWallpaperUnlocked = (id) => id === "open_line" || state.paid || (state.unlockedWallpapers || []).includes(id);
 function readSave() {
   try {
@@ -37,7 +37,9 @@ let state = reviewMode ? blank() : readSave(),
   inboxHidden = false,
   prevActiveId = null,
   hasRenderedOnce = false,
-  skipNextTransition = false;
+  skipNextTransition = false,
+  swipedId = null,
+  resetConfirmId = null;
 const tr = (a, b) => (state.lang === "tr" ? a : b);
 const loc = (o) => o?.[state.lang] || "";
 const esc = (x) =>
@@ -67,6 +69,7 @@ function sound(src, vol = 0.3) {
 let warmRoseBurstCount = 0;
 let lastWarmRoseAt = 0;
 function playIncomingCue(theme, glitchLevel = 0) {
+  if (active && (state.mutedStories || []).includes(active)) return;
   const pool = (theme === "ice_blue" ? SOUNDS.iceIn : SOUNDS.warmIn) || [];
   let pick = CLICK;
   if (theme !== "ice_blue" && pool.length >= 2) {
@@ -191,7 +194,11 @@ function home() {
         } else if (time) {
           tailState = "<time>" + esc(time) + "</time>";
         }
-        return (
+        const bellSlashSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+        const bellSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+        const resetSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+        const isMuted = (state.mutedStories || []).includes(s.id);
+        const cardHtml =
           '<article class="card" data-theme="' + esc(s.theme) +
           '"><button class="row" data-action="' + (direct ? "connect" : "expand") +
           '" data-id="' + s.id + '"' +
@@ -208,9 +215,11 @@ function home() {
           esc(last ? msg(last) : loc(s.invitation)) +
           '</span></span><span class="row-tail">' +
           tailState +
+          '<span class="row-tail-icons">' +
+          (!locked && isMuted ? '<span class="mute-icon" role="img" aria-label="' + esc(tr("Sessizde", "Muted")) + '">' + bellSlashSvg + "</span>" : "") +
           (locked ? '<span class="line-lock" role="img" aria-label="' + tr("Kilitli", "Locked") + '"></span>' :
             '<span class="row-chevron" aria-hidden="true">' + (isExpanded ? "⌄" : "›") + '</span>') +
-          "</span></button>" +
+          "</span></span></button>" +
           (isExpanded
             ? '<div class="detail"><p>' +
               esc(loc(s.synopsis)) +
@@ -220,7 +229,20 @@ function home() {
               btn("connect", action, "action", 'data-id="' + s.id + '"') +
               "</div>"
             : "") +
-          "</article>"
+          "</article>";
+        if (!direct) return cardHtml;
+        return (
+          '<div class="card-swipe-wrap' + (swipedId === s.id ? " swiped" : "") + '" data-swipe-id="' + s.id + '">' +
+          '<div class="swipe-actions">' +
+          '<button type="button" class="swipe-btn mute" data-action="toggle-mute" data-id="' + s.id + '">' +
+          (isMuted ? bellSvg : bellSlashSvg) +
+          "<span>" + esc(tr(isMuted ? "Sesi Aç" : "Sessize Al", isMuted ? "Unmute" : "Mute")) + "</span></button>" +
+          '<button type="button" class="swipe-btn reset" data-action="reset-swipe" data-id="' + s.id + '">' +
+          resetSvg +
+          "<span>" + esc(tr("Sıfırla", "Reset")) + "</span></button>" +
+          "</div>" +
+          cardHtml +
+          "</div>"
         );
       })
       .join("") +
@@ -278,25 +300,45 @@ function chatHeader(story, events, now) {
   const stageName = loc(story.stageLabels[Math.max(0, Math.min(total - 1, stage - 1))]);
   const value = events.findLast((event) => event.vars)?.vars[story.metricVar] ??
     BUNDLE.stories[story.id].manifest.variables[story.metricVar]?.default ?? 100;
+  const isIce = story.theme === "ice_blue";
   const status = value >= 80 ? tr("Çok İyi", "Great")
     : value >= 55 ? tr("İyi", "Good")
     : value >= 35 ? tr("Gergin", "Tense") : tr("Kritik", "Critical");
+  const moodColor = value >= 80 ? (isIce ? "#7dd3fc" : "#86efac")
+    : value >= 55 ? (isIce ? "#9bcbe7" : "#f0b4bb")
+    : value >= 35 ? "#fbbf24" : "#f87171";
+  const pct = Math.max(8, Math.min(100, value));
+  const r = 13, circ = 2 * Math.PI * r, dash = ((pct / 100) * circ).toFixed(1);
+  const metricIcon = isIce
+    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>'
+    : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.7 4.2 3.3 6.8 7.5 7.5-4.2.7-6.8 3.3-7.5 7.5-.7-4.2-3.3-6.8-7.5-7.5C8.7 8.8 11.3 6.2 12 2z"/></svg>';
+  const gaugeHtml =
+    '<div class="chatgauge' + (value < 35 ? " urgent" : "") + '" style="--mood:' + moodColor + '" aria-label="' +
+    esc(loc(story.metricLabel) + ", " + status) + '">' +
+    '<span class="gauge-ring" aria-hidden="true">' +
+    '<svg width="28" height="28" viewBox="0 0 34 34"><circle cx="17" cy="17" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3.1"/>' +
+    '<circle cx="17" cy="17" r="' + r + '" fill="none" stroke="' + moodColor + '" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/></svg>' +
+    '<span class="gauge-ico">' + metricIcon + "</span></span>" +
+    '<span class="gauge-word">' + esc(status) + "</span></div>";
   const stageLabel = tr("Aşama " + stage + " / " + total + ", " + stageName, "Stage " + stage + " of " + total + ", " + stageName);
-  const bars = story.stageLabels.map((_, index) => index < stage ? "<i class=\"filled\"></i>" : "<i></i>").join("");
+  const stagesGrid = story.stageLabels.map((lbl, index) => {
+    const step = index + 1;
+    const filled = step <= stage;
+    const current = step === stage;
+    return '<div class="stage-col' + (filled ? " filled" : "") + (current ? " current" : "") + '">' +
+      '<i class="stage-seg"></i><span>' + esc(loc(lbl)) + "</span></div>";
+  }).join("");
   return (
     '<header class="chathead"><div class="chatnav">' +
     btn("home", "‹", "navback", 'aria-label="' + tr("Ana menü", "Main menu") + '"') +
-    "<h1>" + esc(loc(story.title)) + "</h1>" +
-    btn("settings", "⚙", "gear", 'aria-label="' + tr("Ayarlar", "Settings") + '"') +
-    '</div><div class="chatmeta">' +
-    '<div class="chatprogress' + (value < 30 ? ' critical' : '') + '" role="img" aria-label="' +
-    esc(stageLabel) + '"><div class="chatbars">' + bars + '</div><div class="chatstage"><span>' +
-    esc(stage + "/" + total + (stageName ? " · " + stageName : "")) + '</span></div></div><div class="chatmetrics">' +
-    '<span class="chatstatus' + (value < 35 ? ' urgent' : '') + '" aria-label="' +
-    esc(loc(story.metricLabel) + ", " + status) + '">' + esc(loc(story.metricLabel) + ": " + status) + "</span>" +
+    '<div class="chattitle-col"><h1>' + esc(loc(story.title)) + "</h1>" +
     (activeDelay ? '<span class="chattimer"><span class="timer-icon" aria-hidden="true"></span><span data-until="' +
       activeDelay.until + '"></span></span>' : "") +
-    "</div></div></header>"
+    "</div>" +
+    gaugeHtml +
+    btn("settings", "⚙", "gear", 'aria-label="' + tr("Ayarlar", "Settings") + '"') +
+    '</div><div class="chatstages' + (value < 35 ? ' critical' : '') + '" role="img" aria-label="' +
+    esc(stageLabel) + '">' + stagesGrid + "</div></header>"
   );
 }
 function formatErodedHtml(text, integrity, glitch) {
@@ -580,6 +622,14 @@ function sheet() {
       "<h2>" + esc(tr("Duvar Kâğıtları", "Wallpapers")) + "</h2>" +
       '<div class="wp-grid">' + gridHtml + "</div>" +
       futureHtml;
+  } else if (modal === "reset-confirm") {
+    inner =
+      "<h2>" +
+      esc(tr("Hikâyeyi sıfırla?", "Reset story?")) +
+      "</h2><p>" +
+      esc(tr("Bu sohbetteki ilerlemen silinecek ve hikâye baştan başlayacak.", "Your progress in this chat will be cleared and the story will start over.")) +
+      "</p>" +
+      btn("confirm-reset", tr("Sıfırla", "Reset"), "action danger", 'data-id="' + esc(resetConfirmId || "") + '"');
   } else {
     inner =
       "<h2>" +
@@ -602,7 +652,9 @@ function sheet() {
     (modal === "settings" ? " preferences" : modal === "wallpapers" ? " preferences wallpapers-sheet" : modal === "purchase" ? " paywall-sheet" : "") +
     '" role="dialog" aria-modal="true" aria-label="' + (modal === "settings" ? tr("Ayarlar", "Settings") :
       modal === "wallpapers" ? tr("Duvar Kâğıtları", "Wallpapers") :
-      modal === "purchase" ? tr("Tam Erişim", "All Access") : tr("Örnek ödüllü reklam", "Sample rewarded ad")) + '">' +
+      modal === "purchase" ? tr("Tam Erişim", "All Access") :
+      modal === "reset-confirm" ? tr("Hikâyeyi sıfırla?", "Reset story?") :
+      tr("Örnek ödüllü reklam", "Sample rewarded ad")) + '">' +
     inner +
     btn("close", tr("Kapat", "Close"), "alt") +
     "</section></div>"
@@ -1006,9 +1058,39 @@ document.addEventListener("click", (event) => {
       sound(SWITCH);
       break;
     case "connect": {
+      if (swipedId === id) {
+        swipedId = null;
+        sound(SWITCH);
+        break;
+      }
+      swipedId = null;
       const prev = active;
       openRun(id);
       sound(active && active !== prev ? (SOUNDS.chatEnter || SWITCH) : SWITCH, active && active !== prev ? 0.36 : 0.3);
+      break;
+    }
+    case "toggle-mute": {
+      const list = new Set(state.mutedStories || []);
+      if (list.has(id)) list.delete(id);
+      else list.add(id);
+      state.mutedStories = [...list];
+      swipedId = null;
+      sound(SWITCH);
+      break;
+    }
+    case "reset-swipe":
+      swipedId = null;
+      resetConfirmId = id;
+      modal = "reset-confirm";
+      sound(SWITCH);
+      break;
+    case "confirm-reset": {
+      const target = id || resetConfirmId;
+      if (target && state.runs[target]) delete state.runs[target];
+      if (active === target) active = null;
+      resetConfirmId = null;
+      modal = null;
+      sound(SWITCH);
       break;
     }
     case "notice":
@@ -1022,6 +1104,7 @@ document.addEventListener("click", (event) => {
     case "hide-inbox":
       inboxHidden = true;
       expanded = null;
+      swipedId = null;
       sound(SWITCH);
       break;
     case "show-inbox":
@@ -1085,6 +1168,7 @@ document.addEventListener("click", (event) => {
     case "close":
       modal = null;
       ad = null;
+      resetConfirmId = null;
       restoreNote = "";
       sound(SWITCH);
       break;
@@ -1148,9 +1232,23 @@ document.addEventListener("click", (event) => {
   render();
 });
 let inboxDrag = null;
+let cardSwipe = null;
 let suppressInboxClickUntil = 0;
 document.addEventListener("pointerdown", (event) => {
   if (active || modal) return;
+  const swipeWrap = event.target.closest(".card-swipe-wrap[data-swipe-id]");
+  if (swipeWrap && !event.target.closest(".swipe-actions")) {
+    cardSwipe = {
+      id: swipeWrap.dataset.swipeId,
+      x0: event.clientX,
+      y0: event.clientY,
+      wrap: swipeWrap,
+      card: swipeWrap.querySelector(".card"),
+      wasOpen: swipedId === swipeWrap.dataset.swipeId,
+      active: false,
+      dx: 0,
+    };
+  }
   const scroll = event.target.closest(".inbox-scroll");
   const hiddenWrap = event.target.closest(".inbox-hidden-wrap");
   if (scroll && scroll.scrollTop <= 2) {
@@ -1160,6 +1258,22 @@ document.addEventListener("pointerdown", (event) => {
   }
 });
 document.addEventListener("pointermove", (event) => {
+  if (cardSwipe) {
+    const dx = event.clientX - cardSwipe.x0;
+    const dy = event.clientY - cardSwipe.y0;
+    if (!cardSwipe.active && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      cardSwipe.active = true;
+      inboxDrag = null;
+      cardSwipe.wrap.classList.add("swiping");
+    }
+    if (cardSwipe.active && cardSwipe.card) {
+      const base = cardSwipe.wasOpen ? -144 : 0;
+      const clamped = Math.min(0, Math.max(-164, base + dx));
+      cardSwipe.dx = dx;
+      cardSwipe.card.style.transform = "translateX(" + clamped + "px)";
+      return;
+    }
+  }
   if (!inboxDrag) return;
   const dy = event.clientY - inboxDrag.y0;
   const dx = event.clientX - inboxDrag.x0;
@@ -1169,6 +1283,18 @@ document.addEventListener("pointermove", (event) => {
   }
 });
 const finishInboxDrag = (event) => {
+  if (cardSwipe) {
+    const cs = cardSwipe;
+    cardSwipe = null;
+    cs.wrap.classList.remove("swiping");
+    if (cs.card) cs.card.style.transform = "";
+    if (cs.active) {
+      suppressInboxClickUntil = Date.now() + 260;
+      const shouldOpen = cs.wasOpen ? cs.dx < 40 : cs.dx < -48;
+      swipedId = shouldOpen ? cs.id : (cs.wasOpen ? null : swipedId);
+      render();
+    }
+  }
   if (!inboxDrag) return;
   const d = inboxDrag;
   inboxDrag = null;

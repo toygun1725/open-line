@@ -171,10 +171,11 @@ struct ReceiverTimelineView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 ChronoWindowView(
                     palette: palette,
+                    theme: engine.activeStory.theme,
                     language: engine.language,
                     storyTitle: engine.activeStory.title.text(for: engine.language),
                     metricLabel: engine.activeStory.metricLabel.text(for: engine.language),
-                    stageLabel: engine.activeStageLabel,
+                    stageLabels: engine.activeStory.stageLabels.map { $0.text(for: engine.language) },
                     signalCode: engine.activeStory.signalCode,
                     currentStage: engine.activeStageIndex,
                     integrityPercent: engine.integrityPercent,

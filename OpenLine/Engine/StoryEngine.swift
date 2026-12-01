@@ -376,7 +376,9 @@ final class StoryEngine {
         }
 
         if hasMessage {
-            profile.sound?.playIncomingMessage(theme: activeStory.theme, glitchLevel: maxGlitch)
+            if !profile.isStoryMuted(activeStory.id) {
+                profile.sound?.playIncomingMessage(theme: activeStory.theme, glitchLevel: maxGlitch)
+            }
             if latestHaptic == "pulse" {
                 profile.haptics?.triggerHeartbeatPulse()
             } else if latestHaptic == "warning" || maxGlitch >= 2 {

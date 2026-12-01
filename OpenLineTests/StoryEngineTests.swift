@@ -74,7 +74,7 @@ final class StoryEngineTests: XCTestCase {
         let text = LocalizedText(tr: "Son", en: "End")
         let event = ScheduledEvent(id: UUID(), nodeID: "act3_thursday_coffee", act: 3, fireDate: date,
             kind: .ending(endingId: "second_date", title: text, summary: text), stateSnapshot: [:], chosenOptionIndex: nil)
-        let saved = PersistedSaveState(activeStoryID: "masa_7", storyVersion: "4.0.0", timeline: [event], variables: [:],
+        let saved = PersistedSaveState(activeStoryID: "masa_7", storyVersion: "5.0.0", timeline: [event], variables: [:],
             language: .tr, fontStyle: .editorial, isFastModeUnlocked: true, isFastModeEnabled: true,
             isMuted: false, unlockedEndings: ["just_friends"], sessionID: "original")
         SaveStore(directoryURL: root).save(saved, storyID: "masa_7")
@@ -365,5 +365,30 @@ final class StoryEngineTests: XCTestCase {
         XCTAssertEqual(reloaded.profile.replyFontStyle, .manrope)
         XCTAssertEqual(reloaded.profile.chatTextSize, .large)
         XCTAssertEqual(reloaded.profile.chatTextSize.pointSize, 18)
+    }
+
+    func testStoryMutePersistenceAndReset() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let hub = try directory(root)
+        let line = hub.lines[0]
+        let storyID = line.activeStory.id
+
+        hub.open(line)
+        XCTAssertTrue(line.hasStarted)
+        XCTAssertFalse(hub.profile.isStoryMuted(storyID))
+
+        hub.toggleMute(for: line)
+        XCTAssertTrue(hub.profile.isStoryMuted(storyID))
+
+        let reloaded = try directory(root)
+        XCTAssertTrue(reloaded.profile.isStoryMuted(storyID))
+
+        reloaded.toggleMute(for: reloaded.lines[0])
+        XCTAssertFalse(reloaded.profile.isStoryMuted(storyID))
+
+        reloaded.reset(reloaded.lines[0])
+        XCTAssertFalse(reloaded.lines[0].hasStarted)
+        XCTAssertTrue(reloaded.lines[0].timeline.isEmpty)
     }
 }

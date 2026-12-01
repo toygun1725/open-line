@@ -4,10 +4,11 @@ struct ChronoWindowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let palette: StoryPalette
+    let theme: StoryThemeID
     let language: AppLanguage
     let storyTitle: String
     let metricLabel: String
-    let stageLabel: String
+    let stageLabels: [String]
     let signalCode: String
     let currentStage: Int
     let integrityPercent: Int
@@ -16,7 +17,22 @@ struct ChronoWindowView: View {
     let onTapSettings: () -> Void
 
     private var accentColor: Color {
-        integrityPercent < 35 ? Color(red: 1, green: 0.69, blue: 0.66) : palette.windowSignal
+        integrityPercent < 35 ? Color(red: 0.97, green: 0.44, blue: 0.44) : palette.windowSignal
+    }
+
+    private var moodColor: Color {
+        switch integrityPercent {
+        case 80...:
+            return theme == .iceBlue
+                ? Color(red: 0.49, green: 0.83, blue: 0.99)
+                : Color(red: 0.53, green: 0.94, blue: 0.67)
+        case 55..<80:
+            return palette.windowSignal
+        case 35..<55:
+            return Color(red: 0.98, green: 0.75, blue: 0.14)
+        default:
+            return Color(red: 0.97, green: 0.44, blue: 0.44)
+        }
     }
 
     private var statusWord: String {
@@ -32,36 +48,68 @@ struct ChronoWindowView: View {
         }
     }
 
-    private var stageProgress: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                ForEach(1...4, id: \.self) { step in
-                    Capsule()
-                        .fill(step <= currentStage ? accentColor : Color.white.opacity(0.24))
-                        .frame(height: 4)
-                }
-            }
-            if !stageLabel.isEmpty {
-                Text("\(currentStage)/4 · \(stageLabel)")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.84))
-                    .lineLimit(1)
-            }
-        }
-        .frame(minWidth: 96)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(language == .tr ? "Aşama \(currentStage) / 4, \(stageLabel)" : "Stage \(currentStage) of 4, \(stageLabel)")
+    private var gaugeFraction: CGFloat {
+        CGFloat(max(8, min(100, integrityPercent))) / 100.0
     }
 
-    private var status: some View {
-        Text("\(metricLabel): \(statusWord)")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(accentColor)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .overlay(Capsule().strokeBorder(palette.windowBorder))
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: statusWord)
-            .accessibilityLabel("\(metricLabel), \(statusWord)")
+    private var activeStageName: String {
+        guard !stageLabels.isEmpty else { return "" }
+        let idx = max(0, min(stageLabels.count - 1, currentStage - 1))
+        return stageLabels[idx]
+    }
+
+    private var stageProgress: some View {
+        let count = max(1, stageLabels.isEmpty ? 4 : stageLabels.count)
+        return HStack(spacing: 7) {
+            ForEach(0..<count, id: \.self) { index in
+                let step = index + 1
+                let filled = step <= currentStage
+                let isCurrent = step == currentStage
+                VStack(spacing: 4) {
+                    Capsule()
+                        .fill(filled ? accentColor : Color.white.opacity(0.16))
+                        .frame(height: 5)
+                    if index < stageLabels.count {
+                        Text(stageLabels[index])
+                            .font(.system(size: 10.5, weight: isCurrent ? .bold : .medium))
+                            .foregroundStyle(isCurrent ? .white : (filled ? .white.opacity(0.82) : .white.opacity(0.48)))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(language == .tr
+            ? "Aşama \(currentStage) / \(count), \(activeStageName)"
+            : "Stage \(currentStage) of \(count), \(activeStageName)")
+    }
+
+    private var moodGauge: some View {
+        HStack(spacing: 6) {
+            ZStack {
+                Circle()
+                    .stroke(Color.white.opacity(0.16), lineWidth: 2.8)
+                Circle()
+                    .trim(from: 0, to: gaugeFraction)
+                    .stroke(moodColor, style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Image(systemName: theme == .iceBlue ? "thermometer.medium" : "sparkles")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(moodColor)
+            }
+            .frame(width: 28, height: 28)
+
+            Text(statusWord)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(moodColor)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: integrityPercent)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(metricLabel), \(statusWord)")
     }
 
     @ViewBuilder
@@ -69,15 +117,17 @@ struct ChronoWindowView: View {
         if let activeDelay,
            case .delayStart(_, let startDate, let endDate) = activeDelay.kind,
            startDate <= endDate {
-            Label {
-                Text(timerInterval: startDate...endDate, countsDown: true)
-                    .monospacedDigit()
-            } icon: {
+            HStack(spacing: 4) {
                 Image(systemName: "clock")
                     .accessibilityHidden(true)
+                Text(timerInterval: startDate...endDate, countsDown: true)
+                    .monospacedDigit()
             }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.white)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.88))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Color.white.opacity(0.12), in: Capsule())
             .fixedSize(horizontal: true, vertical: false)
         }
     }
@@ -88,8 +138,8 @@ struct ChronoWindowView: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 32, height: 32)
-                .background(Color.white.opacity(0.09), in: Circle())
-                .frame(width: 44, height: 44)
+                .background(Color.white.opacity(0.10), in: Circle())
+                .frame(width: 40, height: 40)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -97,46 +147,30 @@ struct ChronoWindowView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 4) {
+        VStack(spacing: 9) {
+            HStack(spacing: 8) {
                 navigationButton(language == .tr ? "Ana menü" : "Main menu", icon: "chevron.left", action: onHome)
-                Text(storyTitle)
-                    .font(.system(.title3, design: .serif))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityAddTraits(.isHeader)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(storyTitle)
+                        .font(.system(.title3, design: .serif).weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .accessibilityAddTraits(.isHeader)
+                    countdown
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                moodGauge
+
                 navigationButton(language == .tr ? "Ayarlar" : "Settings", icon: "gearshape", action: onTapSettings)
             }
 
-            Rectangle().fill(palette.windowBorder).frame(height: 1)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    stageProgress
-                    status.fixedSize(horizontal: true, vertical: false)
-                    countdown
-                }
-
-                VStack(spacing: 8) {
-                    stageProgress
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) {
-                            status.fixedSize(horizontal: true, vertical: false)
-                            countdown
-                        }
-                        VStack(spacing: 6) {
-                            status
-                            countdown
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, 8)
+            stageProgress
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 4)
+        .padding(.horizontal, 10)
+        .padding(.top, 7)
         .padding(.bottom, 10)
         .shadow(color: .black.opacity(0.42), radius: 2.5, y: 1)
         .modifier(ChronoLiquidPlatter(palette: palette, reduceTransparency: reduceTransparency))
