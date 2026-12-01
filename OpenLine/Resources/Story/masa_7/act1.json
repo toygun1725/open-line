@@ -5,7 +5,7 @@
       "id": "act1_opening",
       "act": 1,
       "effects": [
-        { "var": "vibe_percent", "op": "set", "value": 68 }
+        { "var": "vibe_percent", "op": "set", "value": 56 }
       ],
       "items": [
         {
@@ -56,12 +56,12 @@
           {
             "id": "opt_who_is_this",
             "label": {
-              "tr": "Sen kimsin?",
-              "en": "Who is this?"
+              "tr": "Sen kimsin, ne köftesi?",
+              "en": "Who is this? What meatballs?"
             },
             "effects": [
               { "var": "skeptic_start", "op": "set", "value": true },
-              { "var": "vibe_percent", "op": "add", "value": -4 }
+              { "var": "vibe_percent", "op": "add", "value": -2 }
             ],
             "target": "act1_skeptic_reply"
           }
@@ -109,9 +109,12 @@
           {
             "id": "opt_not_sam",
             "label": {
-              "tr": "Mert değilim. Kimi arıyodun?",
-              "en": "Not Sam. Who were you looking for?"
+              "tr": "Mert değilim. Kimle buluşuyosun?",
+              "en": "Not Sam. Who are you meeting?"
             },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 1 }
+            ],
             "target": "act1_spare_number"
           }
         ]
@@ -124,22 +127,15 @@
         {
           "type": "message",
           "text": {
-            "tr": "Simay’la ilk buluşmam bugün. Mert de “sen bana yaz” demişti.",
-            "en": "Today's my first date with Chloe. Sam told me to text him for backup."
+            "tr": "Simay’la ilk buluşmam bugün. Mert şehir dışında, yedek hattını yanlış kaydetmişim.",
+            "en": "First date with Chloe today. Sam's out of town—guess I saved his spare number wrong."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Şehir dışında şimdi. Orada kendi hattı çekmiyormuş, yedek numarasını vermişti. Yanlış kaydetmişim herhalde.",
-            "en": "He's out of town with zero reception on his main line, so he gave me a spare number. Guess I saved it wrong."
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Neyse, geldi Simay. Kusura bakma, sana da köfte soruyorum durduk yere.",
-            "en": "Anyway, Chloe just walked in. Sorry for ambushing you about meatballs."
+            "tr": "Dur geldi Simay, kapıdan girdi. Garson da dibimde. Sen olsan napardın, köfte mi kahve mi, çabuk.",
+            "en": "Wait, Chloe just walked in. Waiter's right next to me. What would you do—meatballs or coffee, quick."
           }
         }
       ],
@@ -148,26 +144,58 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_no_problem",
+            "id": "opt_order_kofte",
             "label": {
-              "tr": "Sorun değil, iyi şanslar.",
-              "en": "No worries, good luck."
-            },
-            "target": "act1_lunch_wait"
-          },
-          {
-            "id": "opt_enjoy_meal",
-            "label": {
-              "tr": "Afiyet olsun. Nasıl geçtiğini yazarsın.",
-              "en": "Enjoy! Text me how it goes."
+              "tr": "Köfte söyle, ona da teklif et.",
+              "en": "Order meatballs, offer her some."
             },
             "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 2 }
+              { "var": "ordered_kofte", "op": "set", "value": true },
+              { "var": "vibe_percent", "op": "add", "value": 4 }
             ],
-            "target": "act1_lunch_wait"
+            "target": "act1_order_kofte"
+          },
+          {
+            "id": "opt_order_coffee",
+            "label": {
+              "tr": "Kahveye çağırdın, kahve söyle geç.",
+              "en": "You asked for coffee, stick to coffee."
+            },
+            "effects": [
+              { "var": "ordered_kofte", "op": "set", "value": false }
+            ],
+            "target": "act1_order_coffee"
           }
         ]
       }
+    },
+    {
+      "id": "act1_order_kofte",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Tamam, köfteye gidiyorum. Şans dile.",
+            "en": "Alright, going for the meatballs. Wish me luck."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_lunch_wait" }
+    },
+    {
+      "id": "act1_order_coffee",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Doğru, rezil olmayayım. Kahveyle idare edicem.",
+            "en": "Fair point, play it safe. Sticking to coffee."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_lunch_wait" }
     },
     {
       "id": "act1_lunch_wait",
@@ -177,15 +205,15 @@
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "masa 7 · öğle yemeği",
-            "en": "table 7 · lunch"
+            "tr": "masa 7 · sipariş veriliyor",
+            "en": "table 7 · placing orders"
           }
         }
       ],
       "transition": {
         "type": "delay",
         "seconds": 1800,
-        "target": "act1_lunch_update",
+        "target": "act1_table_return",
         "liveActivity": {
           "phase": "lunch_order",
           "currentStage": 1,
@@ -197,27 +225,70 @@
             { "tr": "Dönüş", "en": "Walk Home" }
           ],
           "shortTitle": {
-            "tr": "Masada yemek",
+            "tr": "Masada sipariş",
             "en": "At Table 7"
           },
           "statusBody": {
-            "tr": "Atacan ile Simay siparişi veriyor",
-            "en": "Leo & Chloe ordering at Table 7"
+            "tr": "Atacan ile Simay masada oturuyor",
+            "en": "Leo & Chloe settling in at Table 7"
           },
           "icon": "fork.knife"
         }
       }
     },
     {
-      "id": "act1_lunch_update",
+      "id": "act1_table_return",
       "act": 1,
       "items": [
         {
-          "type": "message",
-          "text": {
-            "tr": "Köfte yedik ikimiz de.",
-            "en": "We both got the meatballs."
-          }
+          "type": "conditional",
+          "condition": { "var": "ordered_kofte", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "İkimiz de köfte söyledik. “İyi ki sen açtın, ben de açtım” dedi.",
+                "en": "We both got the meatballs. She said, 'Glad you brought it up, I was starving too.'"
+              }
+            },
+            {
+              "type": "message",
+              "text": {
+                "tr": "Yalnız masa iyi akıyo derken ben yine işten güçten açtım konuyu, çocuk gibi sunum yapıyorum.",
+                "en": "Things were going great until I started rambling about work like I'm giving a slide deck."
+              }
+            },
+            {
+              "type": "message",
+              "text": {
+                "tr": "Lavaboya kalktı şimdi. Gelince konuyu nereye çekeyim?",
+                "en": "She just stepped away to the restroom. Where do I steer this when she gets back?"
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Sadece kahve söyledim. O da kahve söyledi.",
+                "en": "Only ordered coffee. She got coffee too."
+              }
+            },
+            {
+              "type": "message",
+              "text": {
+                "tr": "Sonra benim midem öyle bi ses çıkardı ki ikimiz de sustuk. Güldü, “Sen aç mısın yoksa?” deyip ikimize de tost söyledi.",
+                "en": "Then my stomach growled so loud we both froze. She laughed, asked if I was hungry, and ordered toast for both of us."
+              }
+            },
+            {
+              "type": "message",
+              "text": {
+                "tr": "Lavaboya kalktı şimdi. Rezil mi oldum, buz mu kırıldı emin değilim. Gelince ne diyeyim?",
+                "en": "She stepped to the restroom. Not sure if I blew it or broke the ice. What do I say when she's back?"
+              }
+            }
+          ]
         }
       ],
       "transition": {
@@ -225,179 +296,297 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_how_is_it",
+            "id": "opt_ask_two_years",
             "label": {
-              "tr": "İyi bari. Nasıl gidiyor?",
-              "en": "Nice. How is it going?"
+              "tr": "İki senedir niye buluşmadık diye sor.",
+              "en": "Ask why you never met in two years."
             },
             "effects": [
               { "var": "vibe_percent", "op": "add", "value": 2 }
             ],
-            "target": "act1_lunch_report"
+            "target": "act1_two_years_wait"
           },
           {
-            "id": "opt_thought_coffee",
+            "id": "opt_ask_her_week",
             "label": {
-              "tr": "Hani kahve içecektiniz?",
-              "en": "Thought it was just coffee?"
+              "tr": "Kasma, haftasını sor; biraz o anlatsın.",
+              "en": "Relax, ask about her week instead."
             },
-            "target": "act1_coffee_became_lunch"
+            "target": "act1_her_week_wait"
           }
         ]
       }
     },
     {
-      "id": "act1_coffee_became_lunch",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Onu ben de dedim. Simay da “Kahveyi yemekten sonra içeriz” dedi.",
-            "en": "I said the same thing. Chloe said, 'We'll have coffee after lunch.'"
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_lunch_report" }
-    },
-    {
-      "id": "act1_lunch_report",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "İyi ya. İki senedir tanışıyoruz, ilk defa baş başa oturduk.",
-            "en": "Going well. We've known each other two years—first time sitting one-on-one."
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_sure_its_date",
-            "label": {
-              "tr": "Bunun buluşma olduğundan eminsin di mi?",
-              "en": "You sure this counts as a date?"
-            },
-            "target": "act1_date_question"
-          },
-          {
-            "id": "opt_chloe_too",
-            "label": {
-              "tr": "Simay da buna buluşma mı diyo?",
-              "en": "Does Chloe think it's a date too?"
-            },
-            "target": "act1_date_question"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_date_question",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Az önceye kadar emindim dostum.",
-            "en": "I was sure up until ten seconds ago, man."
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_shut_up",
-            "label": {
-              "tr": "Tamam tamam, ben sustum. Afiyet olsun.",
-              "en": "Okay, I'll shut up. Enjoy your meal."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": -3 }
-            ],
-            "target": "act1_lunch_tease"
-          },
-          {
-            "id": "opt_how_asked",
-            "label": {
-              "tr": "Nasıl çağırdın, tam ne dedin?",
-              "en": "How'd you ask? What exactly did you say?"
-            },
-            "target": "act1_lunch_invite"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_lunch_tease",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Sağ ol. Bir şüphe bıraktın ama gidiyorum.",
-            "en": "Thanks. You planted doubt, but I'm putting my phone away."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_coffee_wait" }
-    },
-    {
-      "id": "act1_lunch_invite",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Geçen hafta “bi ara kahve içelim mi?” dedim. O da “bi ara deyince kalıyor, cumartesi olur mu?” dedi.",
-            "en": "Last week I asked, 'Coffee sometime?' She said, 'Sometime never happens—how about Saturday?'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_saturday_clear",
-            "label": {
-              "tr": "E tamam. Cumartesiyi ben ayarlamadım.",
-              "en": "Relax. I didn't set up Saturday for you."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_lunch_reassure"
-          },
-          {
-            "id": "opt_she_picked_day",
-            "label": {
-              "tr": "Günü o seçmiş. Kahvenin tadını çıkar.",
-              "en": "She picked the day. Enjoy your coffee."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 3 }
-            ],
-            "target": "act1_lunch_reassure"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_lunch_reassure",
+      "id": "act1_two_years_wait",
       "act": 1,
       "items": [
         {
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "atacan telefonu cebine koydu",
-            "en": "leo slipped his phone into his pocket"
+            "tr": "atacan telefonu masaya bıraktı",
+            "en": "leo set his phone face-down"
+          }
+        }
+      ],
+      "transition": {
+        "type": "delay",
+        "seconds": 300,
+        "target": "act1_concert_memory",
+        "liveActivity": {
+          "phase": "table_question",
+          "currentStage": 1,
+          "totalStages": 4,
+          "stages": [
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
+          ],
+          "shortTitle": {
+            "tr": "Simay masada",
+            "en": "Chloe is back"
+          },
+          "statusBody": {
+            "tr": "Atacan iki senelik konuyu açıyor",
+            "en": "Leo is asking the two-year question"
+          },
+          "icon": "cup.and.saucer.fill"
+        }
+      }
+    },
+    {
+      "id": "act1_concert_memory",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Sordum. “İki senedir niye hiç böyle baş başa oturmadık?” dedim.",
+            "en": "Asked her: 'How come we never sat down one-on-one like this in two years?'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Kahvesini bırakıp yüzüme baktı. “Ben seni geçen yaz konsere çağırdım, sen Mert’i de getirdin” dedi.",
+            "en": "She set her cup down and looked right at me: 'I invited you to that concert last summer, and you brought Sam.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Fazla bilet var sanmıştım o gün, Mert kendi biletini almıştı gerçi. Hâlâ gülerek yüzüme bakıyo, ne diyeyim şimdi?",
+            "en": "I thought she had an extra ticket—Sam even bought his own in the end. She's still smiling at me waiting, what do I say?"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_concert_own_it",
+            "label": {
+              "tr": "“Salaklık ettim, anlamadım” de, gül geç.",
+              "en": "Own it: 'I was clueless,' laugh it off."
+            },
+            "effects": [
+              { "var": "concert_honest", "op": "set", "value": true },
+              { "var": "vibe_percent", "op": "add", "value": 5 }
+            ],
+            "target": "act1_concert_honest"
+          },
+          {
+            "id": "opt_concert_dodge",
+            "label": {
+              "tr": "“Mert o grubu çok seviyordu” diye çevir.",
+              "en": "Play it off: 'Sam loved that band.'"
+            },
+            "effects": [
+              { "var": "concert_honest", "op": "set", "value": false },
+              { "var": "vibe_percent", "op": "add", "value": -4 }
+            ],
+            "target": "act1_concert_dodge"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act1_concert_honest",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Dedim. “Valla salaklık ettim, fazla bilet var sandım” dedim.",
+            "en": "Told her: 'Honestly I was totally clueless, thought you had a spare ticket.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Güldü, “İki sene sonra bunu duymak güzelmiş” dedi. Ortam bi anda açıldı.",
+            "en": "She laughed: 'Nice to finally hear that two years later.' The whole vibe just lit up."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_coffee_wait" }
+    },
+    {
+      "id": "act1_concert_dodge",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Mert çok seviyodu o grubu, ayıp olmasın diye çağırdım” dedim.",
+            "en": "I said, 'Sam's a huge fan of that band, felt bad leaving him out.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Hımm, anladım” dedi, kahvesinden bi yudum aldı. Sanki konuyu kapattı gibi.",
+            "en": "She just went, 'Hmm, got it,' and took a sip of coffee. Kind of shut the door on that one."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_coffee_wait" }
+    },
+    {
+      "id": "act1_her_week_wait",
+      "act": 1,
+      "items": [
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "atacan telefonu masaya bıraktı",
+            "en": "leo set his phone face-down"
+          }
+        }
+      ],
+      "transition": {
+        "type": "delay",
+        "seconds": 300,
+        "target": "act1_talk_more_over_text",
+        "liveActivity": {
+          "phase": "table_chat",
+          "currentStage": 1,
+          "totalStages": 4,
+          "stages": [
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
+          ],
+          "shortTitle": {
+            "tr": "Simay masada",
+            "en": "Chloe is back"
+          },
+          "statusBody": {
+            "tr": "Atacan sohbeti Simay’a bıraktı",
+            "en": "Leo asked Chloe about her week"
+          },
+          "icon": "cup.and.saucer.fill"
+        }
+      }
+    },
+    {
+      "id": "act1_talk_more_over_text",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "İşi kapattım, bu haftasını sordum. İş yerindeki yeni müdürü anlattı, bayağı güldük.",
+            "en": "Dropped the work talk and asked about her week. She told me about her new boss—had us both cracking up."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Yalnız az önce durup “sen mesajda daha çok konuşuyosun” dedi.",
+            "en": "Then she paused and went, 'You talk way more over text.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Refleksle “yok ya” dedim. İki kelimeyle kızı haklı çıkardım iyi mi. Gülümsüyo ama bekliyo, nasıl toparlayayım?",
+            "en": "I blurted out 'nah' and proved her right in one syllable. She's smiling and waiting—how do I recover?"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_admit_nerves",
+            "label": {
+              "tr": "“Heyecanlandım” de. Anlamış zaten.",
+              "en": "Say you're nervous. She knows."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 4 }
+            ],
+            "target": "act1_admit_nerves"
+          },
+          {
+            "id": "opt_text_across",
+            "label": {
+              "tr": "Masadan yaz: “Burada daha rahatım.”",
+              "en": "Text across table: 'Easier on here.'"
+            },
+            "effects": [
+              { "var": "texted_across", "op": "set", "value": true },
+              { "var": "vibe_percent", "op": "add", "value": 4 }
+            ],
+            "target": "act1_text_across_table"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act1_admit_nerves",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Biraz heyecan yaptım galiba” dedim.",
+            "en": "Told her: 'Think I got a little nervous today.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Ben de o yüzden sabahtan beri susmadan konuşuyorum” dedi. Ben de rahat rahat anlatıyo sanıyodum.",
+            "en": "She said, 'Why do you think I haven't stopped talking all afternoon?' And here I thought she was totally chill."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_coffee_wait" }
+    },
+    {
+      "id": "act1_text_across_table",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Yazdım. Telefonuna baktı, gözümün içine baka baka “fark ettim :)” yazdı.",
+            "en": "Sent it. She checked her screen, looked right at me, and texted back: 'noticed :)'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Sonra telefonunu ters çevirip masaya bıraktı. Sıra bende gibi.",
+            "en": "Then she flipped her phone face-down on the table. Guess it's my turn."
           }
         }
       ],
@@ -411,15 +600,15 @@
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "masa 7 · kahveler geliyor",
-            "en": "table 7 · coffees arriving"
+            "tr": "masa 7 · kahve sohbeti sürüyor",
+            "en": "table 7 · coffee rolling on"
           }
         }
       ],
       "transition": {
         "type": "delay",
         "seconds": 3600,
-        "target": "act1_concert_memory",
+        "target": "act1_coffee_end",
         "liveActivity": {
           "phase": "coffee_table",
           "currentStage": 2,
@@ -435,189 +624,36 @@
             "en": "Over coffee"
           },
           "statusBody": {
-            "tr": "Yemek bitti · kahveler geldi",
-            "en": "Lunch done · coffees on the table"
+            "tr": "Atacan ile Simay masada sohbetteler",
+            "en": "Leo & Chloe talking over coffee"
           },
           "icon": "cup.and.saucer.fill"
         }
       }
     },
     {
-      "id": "act1_concert_memory",
+      "id": "act1_coffee_end",
       "act": 1,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Simay’a dedim ki iki senedir niye hiç böyle oturmadık.",
-            "en": "Just asked Chloe why we'd never hung out like this in two years."
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_what_did_she_say",
-            "label": {
-              "tr": "Ne dedi?",
-              "en": "What'd she say?"
-            },
-            "target": "act1_concert_answer"
-          },
-          {
-            "id": "opt_she_wanted_too",
-            "label": {
-              "tr": "O da daha önce görüşmek istemiş mi?",
-              "en": "Did she want to meet sooner too?"
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_concert_answer"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_concert_answer",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "“Ben seni geçen yaz konsere çağırdım, sen Mert’i de getirdin” dedi.",
-            "en": "She said, 'I invited you to that concert last summer, and you brought Sam.'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_what_did_you_think",
-            "label": {
-              "tr": "Sen ne sandın o zaman?",
-              "en": "What'd you think back then?"
-            },
-            "target": "act1_concert_mixup"
-          },
-          {
-            "id": "opt_why_bring_sam",
-            "label": {
-              "tr": "Mert’i çağırmak nerden aklına geldi?",
-              "en": "Why on earth did you invite Sam?"
-            },
-            "target": "act1_concert_mixup"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_concert_mixup",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Fazla bilet var sanmıştım. Mert kendi biletini almıştı gerçi.",
-            "en": "Thought she had a spare ticket. Sam bought his own in the end anyway."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_after_coffee" }
-    },
-    {
-      "id": "act1_after_coffee",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Kahveler de bitti. Ben biraz daha oturmak istiyorum aslında.",
-            "en": "Coffees are finished too. Honestly I just want to sit here longer."
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_she_got_plans",
-            "label": {
-              "tr": "Simay’ın bi planı var mı sonra?",
-              "en": "Does Chloe have plans later?"
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_plans"
-          },
-          {
-            "id": "opt_need_to_leave",
-            "label": {
-              "tr": "Kalkması mı gerekiyor, sordun mu?",
-              "en": "Did you ask if she needs to go?"
-            },
-            "target": "act1_plans"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_plans",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Yokmuş. Az önce “sen ne yapacaksın?” diye sordu.",
-            "en": "She doesn't. She just asked me, 'What are you doing after?'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_what_you_say",
-            "label": {
-              "tr": "Sen ne dedin?",
-              "en": "What'd you say?"
-            },
-            "target": "act1_plans_answer"
-          },
-          {
-            "id": "opt_stay_longer_prompt",
-            "label": {
-              "tr": "Biraz daha kalalım dedin mi bari?",
-              "en": "Tell me you asked to stay longer?"
-            },
-            "target": "act1_plans_answer"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_plans_answer",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "“Hiç.”",
-            "en": "'Nothing.'"
+            "tr": "Kahveler bitti, hesap masada.",
+            "en": "Coffees are done, check's on the table."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Çok açıklayıcı bi cevap oldu.",
-            "en": "Super helpful answer on my part."
+            "tr": "Simay “senin başka planın var mı bugün?” diye sordu. Ben de “hiç” dedim, çok açıklayıcı bi cevap oldu yine.",
+            "en": "Chloe asked if I have plans after this. I said 'nothing.' Super helpful answer on my part."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Bir de sana yazarken telefonu gördü galiba, gülerek “Mert’e mi rapor veriyosun?” dedi.",
+            "en": "Also she caught me texting under the table and laughed: 'Reporting back to Sam?'"
           }
         }
       ],
@@ -626,60 +662,154 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_tell_her_stay",
+            "id": "opt_secret_advisor",
             "label": {
-              "tr": "Bana dediğini söyle: kalmak istiyorum.",
-              "en": "Tell her what you told me: stay longer."
+              "tr": "“Mert değil, gizli danışmanım” de.",
+              "en": "Joke: 'Not Sam, my secret advisor.'"
             },
             "effects": [
+              { "var": "teased_advisor", "op": "set", "value": true },
               { "var": "vibe_percent", "op": "add", "value": 3 }
             ],
-            "target": "act1_stay_longer"
+            "target": "act1_teased_advisor"
           },
+          {
+            "id": "opt_put_phone_away",
+            "label": {
+              "tr": "Telefonu kapat, “Sana odaklanıyorum” de.",
+              "en": "Put it away: 'Focusing on you.'"
+            },
+            "effects": [
+              { "var": "teased_advisor", "op": "set", "value": false },
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act1_phone_away"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act1_teased_advisor",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Mert değil, gizli danışmanım” dedim.",
+            "en": "Told her: 'Not Sam—my secret advisor.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“İyi iş çıkarıyo o zaman, selam söyle” dedi. Gözleri parladı sanki.",
+            "en": "She grinned: 'Tell them they're doing a great job.' Swear her eyes lit up."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_extend_date" }
+    },
+    {
+      "id": "act1_phone_away",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Telefonu yüzüstü bıraktım, “yok, sana odaklanıyorum” dedim.",
+            "en": "Put my phone face-down and said, 'Nah, I'm focused on you.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Hafif gülümsedi, “o zaman ben de koyuyorum” deyip telefonunu çantasına attı.",
+            "en": "She smiled softly: 'Then mine's going away too,' and tucked hers into her bag."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_extend_date" }
+    },
+    {
+      "id": "act1_extend_date",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Şimdi o “hiç” cevabını toparlamam lazım. Kalkacak gibiyiz, ne teklif edeyim?",
+            "en": "Now I need to rescue that 'nothing' answer before we pack up. What should I suggest?"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
           {
             "id": "opt_ask_for_walk",
             "label": {
-              "tr": "Yürüyelim mi de. Bayağıdır masadasınız.",
-              "en": "Ask to go for a walk. Been sitting long."
+              "tr": "“Seninle yürüyelim” de, hesabı iste.",
+              "en": "Ask to go for a walk, get the check."
             },
             "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 3 }
+              { "var": "chose_walk_early", "op": "set", "value": true },
+              { "var": "vibe_percent", "op": "add", "value": 2 }
             ],
-            "target": "act1_walk_after_coffee"
+            "target": "act1_walk_early"
+          },
+          {
+            "id": "opt_share_dessert",
+            "label": {
+              "tr": "“Şu tatlıyı paylaşalım mı?” de, uzat.",
+              "en": "Offer to split dessert, stay longer."
+            },
+            "effects": [
+              { "var": "chose_walk_early", "op": "set", "value": false },
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act1_share_dessert"
           }
         ]
       }
     },
     {
-      "id": "act1_stay_longer",
+      "id": "act1_walk_early",
       "act": 1,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "“Hiç dedim de, seninle biraz daha oturasım var aslında” dedim.",
-            "en": "I said, 'Well, nothing—I kind of just want to keep sitting with you.'"
+            "tr": "“Aslında seninle biraz yürümek isterim” dedim.",
+            "en": "Told her: 'Actually, I'd love to walk around with you a bit.'"
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "“Ben de onu soruyordum zaten” dedi.",
-            "en": "She said, 'That's literally why I was asking.'"
+            "tr": "“Ben de onu soruyordum zaten” dedi. Kalkıyoruz şimdi.",
+            "en": "She said, 'That's literally why I was asking.' Heading out now."
           }
         }
       ],
       "transition": { "type": "next", "target": "act1_after_coffee_wait" }
     },
     {
-      "id": "act1_walk_after_coffee",
+      "id": "act1_share_dessert",
       "act": 1,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Yürüyelim mi dedim. “Olur ama önce şu tatlıyı paylaşalım mı? Geldiğimizden beri gözüm onda” dedi.",
-            "en": "Asked if she wanted to walk. She said, 'Yes, right after we split that cake—I've been eyeing it since we got here.'"
+            "tr": "“Önce şu vitrindeki tatlıyı paylaşalım mı?” dedim.",
+            "en": "Asked: 'Want to split that cake in the display first?'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Geldiğimizden beri gözüm ondaydı, nasıl bildin?” dedi. Biraz daha burdayız.",
+            "en": "She beamed: 'I've been eyeing it since we got here, how'd you know?' Staying a bit longer."
           }
         }
       ],
@@ -693,303 +823,14 @@
           "type": "system",
           "severity": "info",
           "text": {
-            "tr": "bir süre sonra · masa 7",
-            "en": "a little later · table 7"
+            "tr": "öğleden sonra · kafeden çıkış",
+            "en": "afternoon · leaving the café"
           }
         }
       ],
       "transition": {
         "type": "delay",
-        "seconds": 3600,
-        "target": "act1_talk_more_over_text",
-        "liveActivity": {
-          "phase": "dessert_linger",
-          "currentStage": 2,
-          "totalStages": 4,
-          "stages": [
-            { "tr": "Masa 7", "en": "Table 7" },
-            { "tr": "Kahve", "en": "Coffee" },
-            { "tr": "Pub", "en": "Pub" },
-            { "tr": "Dönüş", "en": "Walk Home" }
-          ],
-          "shortTitle": {
-            "tr": "Masada kalıyorlar",
-            "en": "Lingering longer"
-          },
-          "statusBody": {
-            "tr": "Atacan ile Simay sohbeti uzattı",
-            "en": "Leo & Chloe stayed at the café"
-          },
-          "icon": "cup.and.saucer.fill"
-        }
-      }
-    },
-    {
-      "id": "act1_talk_more_over_text",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Simay “sen mesajda daha çok konuşuyosun” dedi.",
-            "en": "Chloe just said, 'You talk way more over text.'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_what_text_reply",
-            "label": {
-              "tr": "Ne dedin?",
-              "en": "What'd you say?"
-            },
-            "target": "act1_text_answer"
-          },
-          {
-            "id": "opt_admit_excited",
-            "label": {
-              "tr": "Sen de heyecanlandığını söyledin mi?",
-              "en": "Did you say you were nervous?"
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_text_answer"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_text_answer",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "“Yok ya” dedim.",
-            "en": "I said, 'Nah.'"
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Sonra fark ettim iki kelimeyle kızı haklı çıkardım.",
-            "en": "Then realized I proved her right in one syllable."
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_admit_nerves",
-            "label": {
-              "tr": "Heyecanlandım de. Anlamış zaten.",
-              "en": "Say you're nervous. She already knows."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 3 }
-            ],
-            "target": "act1_admit_nerves_wait"
-          },
-          {
-            "id": "opt_text_across",
-            "label": {
-              "tr": "Masadan yaz: 'Burada daha rahatım.'",
-              "en": "Text across table: 'Easier on here.'"
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 3 }
-            ],
-            "target": "act1_text_across_table"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_admit_nerves_wait",
-      "act": 1,
-      "items": [
-        {
-          "type": "system",
-          "severity": "info",
-          "text": {
-            "tr": "atacan telefonu cebine koydu",
-            "en": "leo put his phone away"
-          }
-        }
-      ],
-      "transition": {
-        "type": "delay",
-        "seconds": 900,
-        "target": "act1_admit_nerves",
-        "liveActivity": {
-          "phase": "admit_nerves",
-          "currentStage": 2,
-          "totalStages": 4,
-          "stages": [
-            { "tr": "Masa 7", "en": "Table 7" },
-            { "tr": "Kahve", "en": "Coffee" },
-            { "tr": "Pub", "en": "Pub" },
-            { "tr": "Dönüş", "en": "Walk Home" }
-          ],
-          "shortTitle": {
-            "tr": "Sohbete döndü",
-            "en": "Opening up"
-          },
-          "statusBody": {
-            "tr": "Atacan heyecanlandığını söylüyor",
-            "en": "Leo's opening up at the table"
-          },
-          "icon": "cup.and.saucer.fill"
-        }
-      }
-    },
-    {
-      "id": "act1_admit_nerves",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Dedim. “Biraz heyecan yaptım galiba.”",
-            "en": "Told her: 'Think I got a little nervous today.'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_nerves_what",
-            "label": {
-              "tr": "Ne dedi?",
-              "en": "What'd she say?"
-            },
-            "target": "act1_nerves_answer"
-          },
-          {
-            "id": "opt_how_she_feels",
-            "label": {
-              "tr": "O nasıl hissediyomuş peki?",
-              "en": "And how was she feeling?"
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_nerves_answer"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_nerves_answer",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "“Ben de o yüzden sabahtan beri susmadan konuşuyorum” dedi.",
-            "en": "She said, 'Why do you think I haven't stopped talking all afternoon?'"
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Ben de rahat rahat anlatıyo sanıyodum.",
-            "en": "And here I thought she was totally chill."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_walk_start_wait" }
-    },
-    {
-      "id": "act1_text_across_table",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Yazdım. Gördü şimdi.",
-            "en": "Sent it. She just saw it."
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "Yüzüme baka baka “fark ettim” yazdı.",
-            "en": "Looking right at me, she texted back: 'noticed.'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_say_something",
-            "label": {
-              "tr": "E hadi, bi şey de kıza.",
-              "en": "Come on, say something to her."
-            },
-            "target": "act1_text_again"
-          },
-          {
-            "id": "opt_look_at_her",
-            "label": {
-              "tr": "Şimdi telefonu bırakıp yüzüne baksana.",
-              "en": "Put the phone down and look at her."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_text_again"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_text_again",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Dur. Bi mesaj daha yazıyo.",
-            "en": "Wait. She's typing another message."
-          }
-        },
-        {
-          "type": "message",
-          "text": {
-            "tr": "“Kalkınca biraz yürüyelim mi?” yazdı. Telefonu masaya bıraktım, “olur” dedim.",
-            "en": "She wrote, 'Walk a bit when we leave?' I put my phone face-down and said yes."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_walk_start_wait" }
-    },
-    {
-      "id": "act1_walk_start_wait",
-      "act": 1,
-      "items": [
-        {
-          "type": "system",
-          "severity": "info",
-          "text": {
-            "tr": "kafeden çıkış · yürüyüş",
-            "en": "leaving the café · walk"
-          }
-        }
-      ],
-      "transition": {
-        "type": "delay",
-        "seconds": 3600,
+        "seconds": 3900,
         "target": "act1_walk_phone_call",
         "liveActivity": {
           "phase": "afternoon_walk",
@@ -1006,7 +847,7 @@
             "en": "Out for a walk"
           },
           "statusBody": {
-            "tr": "Atacan ile Simay yürüyor",
+            "tr": "Atacan ile Simay birlikte yürüyor",
             "en": "Leo & Chloe walking together"
           },
           "icon": "figure.walk"
@@ -1018,55 +859,39 @@
       "act": 1,
       "items": [
         {
+          "type": "conditional",
+          "condition": { "var": "chose_walk_early", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Sahile doğru yürümeye başladık.",
+                "en": "Started walking down toward the water."
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Tatlı bitti, biraz yürüyelim diye çıktık.",
+                "en": "Finished the cake and stepped out for a walk."
+              }
+            }
+          ]
+        },
+        {
           "type": "message",
           "text": {
-            "tr": "Biraz yürüyelim diye çıktık.",
-            "en": "Stepped out for a walk."
+            "tr": "Az önce Simay’ın arkadaşı aradı. “Atacan’layım” dedi. Sonra durdu, kısık sesle “evet, o” dedi.",
+            "en": "Her friend just called. Chloe said, 'I'm with Leo.' Paused, then lowered her voice: 'Yeah, him.'"
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Az önce Simay’ın arkadaşı aradı. “Atacan’layım” dedi. Sonra durdu, “evet, o” dedi.",
-            "en": "Her friend called just now. Chloe said, 'I'm with Leo.' Paused, then went, 'Yeah, him.'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_overheard",
-            "label": {
-              "tr": "Sen de duydun tabii.",
-              "en": "And you overheard that, obviously."
-            },
-            "target": "act1_walk_overheard"
-          },
-          {
-            "id": "opt_hard_not_wonder",
-            "label": {
-              "tr": "Bunu duyup merak etmemek zor.",
-              "en": "Hard not to wonder what 'him' means."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_walk_overheard"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_walk_overheard",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Yan yana yürüyoruz, duydum. Şimdi de merak ettim.",
-            "en": "Walking shoulder to shoulder, of course I heard. Now it's eating at me."
+            "tr": "Yan yana yürüyoruz, duydum tabii. Üstüne gidip takılayım mı, yoksa duymamış gibi mi yapayım?",
+            "en": "We're shoulder to shoulder, of course I heard. Tease her about it, or play it cool?"
           }
         }
       ],
@@ -1077,21 +902,26 @@
           {
             "id": "opt_ask_yes_him",
             "label": {
-              "tr": "Sor bence. “Evet, o” neymiş?",
-              "en": "Just ask what 'yeah, him' was about."
+              "tr": "Takıl ona: “Evet o” ben mi oluyorum?",
+              "en": "Tease her: 'So I'm \"yeah, him\"?'"
             },
             "effects": [
+              { "var": "asked_phone", "op": "set", "value": true },
               { "var": "vibe_percent", "op": "add", "value": 2 }
             ],
             "target": "act1_walk_ask"
           },
           {
-            "id": "opt_told_about_coffee",
+            "id": "opt_play_cool_phone",
             "label": {
-              "tr": "Kahveye çağırdığını mı anlatmış acaba?",
-              "en": "Maybe she told her you asked her out?"
+              "tr": "Duymamış gibi yap, kendi açsın.",
+              "en": "Play cool, let her bring it up."
             },
-            "target": "act1_walk_ask"
+            "effects": [
+              { "var": "asked_phone", "op": "set", "value": false },
+              { "var": "vibe_percent", "op": "add", "value": -1 }
+            ],
+            "target": "act1_walk_cool"
           }
         ]
       }
@@ -1103,46 +933,22 @@
         {
           "type": "message",
           "text": {
-            "tr": "Sordum. “Geçen hafta seni kahveye çağırdım ya, onu mu anlattın?” dedim.",
-            "en": "Asked her: 'Did you tell her about last week when I asked you for coffee?'"
+            "tr": "“Bu ‘evet o’ ben mi oluyorum?” diye sordum gülerek.",
+            "en": "Smiled and asked: 'Wait, am I \"yeah, him\"?'"
           }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_walk_yes",
-            "label": {
-              "tr": "Evet?",
-              "en": "And?"
-            },
-            "target": "act1_walk_friend"
-          },
-          {
-            "id": "opt_guessed_right",
-            "label": {
-              "tr": "Bildin mi bari?",
-              "en": "Did you nail it?"
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_walk_friend"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_walk_friend",
-      "act": 1,
-      "items": [
+        },
         {
           "type": "message",
           "text": {
-            "tr": "“Aynen. Ne giysem diye ona sordum sabah” dedi.",
-            "en": "She said, 'Yup. Asked her what to wear this morning.'"
+            "tr": "Hafif kızardı. “Sabah ne giysem diye ona sordum, onu hatırlattı” dedi.",
+            "en": "She blushed a little: 'I asked her what to wear this morning, she was teasing me.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Sıra bende gibi. Sabah iki kere gömlek değiştirdiğimi itiraf edeyim mi, yoksa cool mu kalayım?",
+            "en": "Ball's in my court. Admit I changed shirts twice this morning, or play it smooth?"
           }
         }
       ],
@@ -1151,53 +957,88 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_tell_morning",
+            "id": "opt_admit_shirts",
             "label": {
-              "tr": "Sen de sabah ne kadar uğraştığını anlat.",
-              "en": "Tell her you overthought yours too."
+              "tr": "İtiraf et: “Ben de iki kez değiştim.”",
+              "en": "Admit it: 'Changed twice myself.'"
             },
             "effects": [
               { "var": "vibe_percent", "op": "add", "value": 3 }
             ],
-            "target": "act1_walk_outfit"
+            "target": "act1_walk_outfit_admit"
           },
           {
-            "id": "opt_grabbed_first_shirt",
+            "id": "opt_compliment_outfit",
             "label": {
-              "tr": "Sen direkt üstündekini giyip mi çıktın?",
-              "en": "Did you just throw on whatever first?"
+              "tr": "Esprili geç: “Demek iyi seçmişsin.”",
+              "en": "Smooth: 'Good call, looks great.'"
             },
             "effects": [
-              { "var": "vibe_percent", "op": "add", "value": -4 }
+              { "var": "vibe_percent", "op": "add", "value": 1 }
             ],
-            "target": "act1_walk_outfit"
+            "target": "act1_walk_outfit_smooth"
           }
         ]
       }
     },
     {
-      "id": "act1_walk_outfit",
+      "id": "act1_walk_outfit_admit",
       "act": 1,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "“Ben de evden çıkarken iki kere üstümü değiştirdim” dedim.",
-            "en": "I told her, 'I changed shirts twice before leaving home.'"
+            "tr": "“Ben de evden çıkarken iki kere üstümü değiştirdim” dedim. “İlk ne giymiştin?” dedi.",
+            "en": "Told her: 'I changed shirts twice before leaving.' She asked what I wore first."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "“İlk ne giymiştin ki?” dedi.",
-            "en": "She asked, 'Wait, what'd you wear first?'"
+            "tr": "“Bunun lacivertini” deyince kahkaha attı. Ben de güldüm.",
+            "en": "I said, 'The navy version of this exact shirt.' She burst out laughing."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_pub_walk_wait" }
+    },
+    {
+      "id": "act1_walk_outfit_smooth",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“E iyi seçmişsin, boşuna uğraşmamışsın” dedim.",
+            "en": "Told her: 'Well, good call—paid off.'"
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "Bunun lacivertini. Söyleyince ben de güldüm.",
-            "en": "The navy version of this exact shirt. Even I laughed saying it aloud."
+            "tr": "“Teşekkür ederim beyefendi” deyip koluma hafifçe vurdu.",
+            "en": "She laughed, 'Why thank you, sir,' and nudged my arm."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_pub_walk_wait" }
+    },
+    {
+      "id": "act1_walk_cool",
+      "act": 1,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Hiç bozuntuya vermedim, önüne bakıp yürüdüm.",
+            "en": "Didn't say a word, just kept walking."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "İki dakika sonra koluma dokundu, “Şurada bildiğim çok iyi bi pub var, patatesi efsane, uğrayalım mı?” dedi.",
+            "en": "Two minutes later she tapped my arm: 'I know a great little pub near here with amazing fries—wanna stop by?'"
           }
         }
       ],
@@ -1247,10 +1088,32 @@
       "act": 1,
       "items": [
         {
+          "type": "conditional",
+          "condition": { "var": "ordered_kofte", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Küçük bi pub’a oturduk, Simay getirdi. Köfteden beri yürüyoruz zaten, patates söyledik.",
+                "en": "Grabbed a table at a cozy pub Chloe knows. Been walking since lunch, so we ordered fries."
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Küçük bi pub’a oturduk, Simay getirdi. Sabahtan beri tostla duruyoruz, direkt patatese gömüldük.",
+                "en": "Grabbed a table at a cozy pub Chloe knows. Running on toast since noon, so we ordered fries immediately."
+              }
+            }
+          ]
+        },
+        {
           "type": "message",
           "text": {
-            "tr": "Bi yere oturduk. Simay getirdi.",
-            "en": "We grabbed a table somewhere. Chloe picked the spot."
+            "tr": "Garson bunu görünce “uzun zamandır yoksun” dedi. Simay da “sen hâlâ burda mısın ya” diye takıldı. Bayağı müdavimiymiş buranın.",
+            "en": "Bartender saw her and went, 'Long time no see!' Chloe fired back, 'You're still here?!' Total regular."
           }
         }
       ],
@@ -1259,137 +1122,90 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_pub_kind",
+            "id": "opt_why_not_before",
             "label": {
-              "tr": "Nasıl bi yer?",
-              "en": "What kind of place?"
-            },
-            "target": "act1_pub_arrival"
-          },
-          {
-            "id": "opt_pub_order",
-            "label": {
-              "tr": "Ne söylediniz?",
-              "en": "What'd you order?"
-            },
-            "target": "act1_pub_order"
-          }
-        ]
-      }
-    },
-    {
-      "id": "act1_pub_order",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Patates. En son öğlen yemişiz, ikimiz de acıkmışız.",
-            "en": "Fries. Neither of us had eaten since lunch."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_pub_waiter" }
-    },
-    {
-      "id": "act1_pub_arrival",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Küçük bi pub. “Patatesi çok iyi” dedi. Köfteden beri yürüyoruz zaten, söyledik.",
-            "en": "Cozy little pub. She swore the fries are amazing, and we've been walking since lunch so we got a basket."
-          }
-        }
-      ],
-      "transition": { "type": "next", "target": "act1_pub_waiter" }
-    },
-    {
-      "id": "act1_pub_waiter",
-      "act": 1,
-      "items": [
-        {
-          "type": "message",
-          "text": {
-            "tr": "Garson “uzun zamandır yoksun” dedi buna. Simay da “sen hâlâ burda mısın ya” dedi.",
-            "en": "Bartender goes, 'Long time no see!' Chloe fired back, 'You're still here?!'"
-          }
-        }
-      ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_pub_regular",
-            "label": {
-              "tr": "Baya geliyomuş demek.",
-              "en": "Sounds like she's a regular."
-            },
-            "target": "act1_pub_regular"
-          },
-          {
-            "id": "opt_first_time_here",
-            "label": {
-              "tr": "Seni ilk kez mi getirdi oraya?",
-              "en": "First time she brought you here?"
+              "tr": "“Beni niye getirmedin?” diye takıl.",
+              "en": "Tease: 'Why didn't you bring me?'"
             },
             "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
+              { "var": "vibe_percent", "op": "add", "value": 2 }
             ],
-            "target": "act1_pub_regular"
+            "target": "act1_pub_why_not_before"
+          },
+          {
+            "id": "opt_talk_bartender",
+            "label": {
+              "tr": "Garsona dön: “Patatesi çok övdü.”",
+              "en": "Tell server: 'She hyped the fries.'"
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act1_pub_bartender"
           }
         ]
       }
     },
     {
-      "id": "act1_pub_regular",
+      "id": "act1_pub_why_not_before",
+      "act": 1,
+      "items": [
+        {
+          "type": "conditional",
+          "condition": { "var": "concert_honest", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Dedim. “Geçen yazki konserden sonra cesaret edemedim, Mert’i getirirsin diye” dedi, gülüştük.",
+                "en": "Asked her. She laughed: 'Didn't dare after that concert—figured you'd bring Sam again.'"
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Dedim. “Doğru zamanı bekledim diyelim” dedi, göz kırptı.",
+                "en": "Asked her. She winked: 'Let's say I was waiting for the right day.'"
+              }
+            }
+          ]
+        }
+      ],
+      "transition": { "type": "next", "target": "act1_end_gate" }
+    },
+    {
+      "id": "act1_pub_bartender",
       "act": 1,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Aynen. Ben de “beni niye daha önce getirmedin?” dedim.",
-            "en": "Right? So I asked her, 'How come you never brought me here before?'"
+            "tr": "Garsona “Simay patatesinizi bayağı övdü, iddialı mısınız?” dedim. “Simay getirdiyse ilk tabak bizden” dedi.",
+            "en": "Told the bartender, 'Chloe really hyped your fries.' He smiled: 'If Chloe brought you, first basket's on us.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Simay şaşırdı ama çok hoşuna gitti.",
+            "en": "Chloe looked surprised—and genuinely loved it."
           }
         }
       ],
-      "transition": {
-        "type": "choice",
-        "choiceKind": "standard",
-        "options": [
-          {
-            "id": "opt_good_line",
-            "label": {
-              "tr": "İyi demişsin.",
-              "en": "Good question."
-            },
-            "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 1 }
-            ],
-            "target": "act1_pub_joke"
-          },
-          {
-            "id": "opt_her_answer",
-            "label": {
-              "tr": "Bakalım buna ne cevap vermiş.",
-              "en": "Let's hear her comeback to that."
-            },
-            "target": "act1_pub_joke"
-          }
-        ]
-      }
+      "transition": { "type": "next", "target": "act1_end_gate" }
     },
     {
-      "id": "act1_pub_joke",
+      "id": "act1_end_gate",
       "act": 1,
       "items": [
         {
-          "type": "message",
+          "type": "system",
+          "severity": "info",
           "text": {
-            "tr": "“Seni bi kere konsere çağırdım, onda da neler oldu” dedi.",
-            "en": "She said, 'I invited you to one concert and look how that went.'"
+            "tr": "1. perde sonu · pub akşamı",
+            "en": "end of act 1 · evening at the pub"
           }
         }
       ],

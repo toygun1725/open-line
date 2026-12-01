@@ -26,7 +26,23 @@
             "tr": "“İki sokak benimle gelsene” dedi.",
             "en": "She said, 'Walk two blocks with me.'"
           }
-        },
+        }
+      ],
+      "transition": {
+        "type": "conditionalNext",
+        "branches": [
+          {
+            "condition": { "var": "pub_slipped_friends", "op": "eq", "value": true },
+            "target": "act3_after_slip"
+          }
+        ],
+        "fallback": "act3_after_bold"
+      }
+    },
+    {
+      "id": "act3_after_slip",
+      "act": 3,
+      "items": [
         {
           "type": "message",
           "text": {
@@ -46,7 +62,7 @@
               "en": "Explain why you blurted that out."
             },
             "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 3 }
+              { "var": "vibe_percent", "op": "add", "value": 4 }
             ],
             "target": "act3_explain_quick_reply"
           },
@@ -56,10 +72,96 @@
               "tr": "Önce bi yürü. Belki onun diyeceği var.",
               "en": "Just walk. She might bring it up."
             },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": -2 }
+            ],
             "target": "act3_let_simay_speak"
           }
         ]
       }
+    },
+    {
+      "id": "act3_after_bold",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Fazla mı hızlandım acaba? Yürürken geri vites mi atayım, arkasında mı durayım?",
+            "en": "Did I move too fast? Should I walk it back, or stand behind it?"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_stand_by_bold",
+            "label": {
+              "tr": "“Pişman değilim, güzel gündü” de.",
+              "en": "Stand by it: 'No regrets, great day.'"
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 4 }
+            ],
+            "target": "act3_bold_stand"
+          },
+          {
+            "id": "opt_second_guess_bold",
+            "label": {
+              "tr": "“Biraz acele ettim galiba” diye sor.",
+              "en": "Ask if you pushed things too fast."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": -3 }
+            ],
+            "target": "act3_bold_hesitate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act3_bold_stand",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“İki sene bekledim, pişman değilim. Güzel gündü” dedim.",
+            "en": "Told her: 'Waited two years, no regrets. Today was great.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Yana döndü, gülümsedi. “Bunu yüzüme söylemen daha iyiymiş” dedi.",
+            "en": "She looked over and smiled: 'Way better hearing you say that to my face.'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act3_guess_text" }
+    },
+    {
+      "id": "act3_bold_hesitate",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Kusura bakma, kapıda biraz acele ettim galiba” dedim.",
+            "en": "Said, 'Sorry, maybe I got ahead of myself at the door.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Durdu, yüzüme baktı. “Bugün illa bi adını mı koyalım?” dedi.",
+            "en": "She paused and looked at me: 'Do we really have to put a label on it tonight?'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act3_space" }
     },
     {
       "id": "act3_explain_quick_reply",
@@ -99,6 +201,13 @@
             "tr": "“Nasıl?” dedim. “Kahveye çağırman iki sene, arkadaşız demen iki saniye.”",
             "en": "'Like what?' 'Two years to ask me for coffee, two seconds to call us just friends.'"
           }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Sen ne derdin peki?” dedim. “Bugün illa bi adını mı koyalım?” dedi.",
+            "en": "I asked, 'What would you have said?' She went, 'Do we really have to put a label on it tonight?'"
+          }
         }
       ],
       "transition": { "type": "next", "target": "act3_space" }
@@ -110,8 +219,8 @@
         {
           "type": "message",
           "text": {
-            "tr": "“Sen ne derdin peki?” dedim. “Bugün illa bi adını mı koyalım?” dedi.",
-            "en": "I asked, 'What would you have said?' She went, 'Do we really have to put a label on it tonight?'"
+            "tr": "Ortam bi an gerildi. Şimdi ne yapayım?",
+            "en": "Air got a little tense. What's the move?"
           }
         }
       ],
@@ -133,7 +242,7 @@
           {
             "id": "opt_press_again",
             "label": {
-              "tr": "Peki tekrar görüşmek istiyor mu?",
+              "tr": "Peki tekrar görüşmek istiyor mu, sor.",
               "en": "Ask if she wants to see you again."
             },
             "effects": [
@@ -180,7 +289,7 @@
             },
             "effects": [
               { "var": "pressed_again", "op": "set", "value": true },
-              { "var": "vibe_percent", "op": "add", "value": -30 }
+              { "var": "vibe_percent", "op": "add", "value": -35 }
             ],
             "target": "act3_no_more_dates"
           }
@@ -266,11 +375,26 @@
       "act": 3,
       "items": [
         {
-          "type": "message",
-          "text": {
-            "tr": "“Sen şimdi eve gidince bana ‘umarım sıkılmamışsındır’ yazarsın” dedi.",
-            "en": "She goes, 'Bet you text me \"hope you weren't bored\" the second you get home.'"
-          }
+          "type": "conditional",
+          "condition": { "var": "texted_across", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "“Masada bile telefondan yazan adam, eve gidince kesin ‘umarım sıkılmamışsındır’ diye destan yazar” dedi.",
+                "en": "She grinned: 'A guy who texts across the table is definitely sending \"hope you weren't bored\" the second he gets home.'"
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "“Sen şimdi eve gidince bana ‘umarım sıkılmamışsındır’ yazarsın” dedi.",
+                "en": "She goes, 'Bet you text me \"hope you weren't bored\" the second you get home.'"
+              }
+            }
+          ]
         },
         {
           "type": "message",
@@ -288,7 +412,7 @@
             "id": "opt_admit_text",
             "label": {
               "tr": "Yakalandın. Tam ne yazacaktın, söyle.",
-              "en": "Busted. Admit what you were gonna write."
+              "en": "Busted. Admit what you'd write."
             },
             "effects": [
               { "var": "vibe_percent", "op": "add", "value": 2 }
@@ -299,7 +423,7 @@
             "id": "opt_guess_her_reply",
             "label": {
               "tr": "Sen de onun cevabını tahmin et.",
-              "en": "Guess what her reply would've been."
+              "en": "Guess what her reply would be."
             },
             "effects": [
               { "var": "vibe_percent", "op": "add", "value": 2 }
@@ -367,7 +491,7 @@
       "transition": {
         "type": "delay",
         "seconds": 1800,
-        "target": "act3_goodbye_at_door",
+        "target": "act3_door_moment",
         "liveActivity": {
           "phase": "walk_to_door",
           "currentStage": 4,
@@ -391,21 +515,83 @@
       }
     },
     {
-      "id": "act3_goodbye_at_door",
+      "id": "act3_door_moment",
       "act": 3,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "Anahtarını çıkarırken “Ben bugün baya eğlendim bu arada” dedim.",
-            "en": "While she fished out her keys, I said, 'I really had a lot of fun today, by the way.'"
+            "tr": "Apartmanın kapısına geldik. Anahtarını çıkarırken durup bana baktı.",
+            "en": "Made it to her building. She fished out her keys, paused, and looked at me."
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_door_warm_hug",
+            "label": {
+              "tr": "“Bugün bayağı eğlendim” de, sarıl.",
+              "en": "Say you had a great time and hug."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 4 }
+            ],
+            "target": "act3_goodbye_warm"
+          },
+          {
+            "id": "opt_door_shy_bye",
+            "label": {
+              "tr": "“İyi geceler” de, mesajı eve bırak.",
+              "en": "Say goodnight, save it for text."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": -6 }
+            ],
+            "target": "act3_goodbye_shy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act3_goodbye_warm",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Ben bugün bayağı eğlendim” dedim, sarıldık.",
+            "en": "Told her, 'I really had a great time today,' and we hugged."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "“Mesajın başını aldım o zaman” dedi. İyi geceler dedik.",
-            "en": "'Guess I got the first half of that text,' she smiled. We said goodnight."
+            "tr": "“Mesajın başını aldım o zaman” dedi, gülerek içeri girdi.",
+            "en": "'Guess I got the first half of that text,' she smiled, and headed inside."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act3_home_trip_wait" }
+    },
+    {
+      "id": "act3_goodbye_shy",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“İyi geceler, eve gidince yazarım” dedim.",
+            "en": "Said, 'Goodnight, I'll text you when I get home.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“İyi geceler Atacan” dedi, içeri girdi. Biraz acele mi ettim bilmiyorum.",
+            "en": "'Goodnight, Leo,' she said and went inside. Not sure if I cut that too short."
           }
         }
       ],
@@ -527,18 +713,63 @@
           }
         },
         {
-          "type": "message",
-          "text": {
-            "tr": "“Perşembe iş çıkışı kahve? Bu sefer aç gelme.”",
-            "en": "'Coffee after work Thursday? Don't show up starving this time.'"
-          }
+          "type": "conditional",
+          "condition": { "var": "ordered_kofte", "op": "eq", "value": false },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "“Perşembe iş çıkışı kahve? Bu sefer aç gelme.”",
+                "en": "'Coffee after work Thursday? Don't show up starving this time.'"
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "conditional",
+              "condition": { "var": "bill_next_time", "op": "eq", "value": true },
+              "thenItems": [
+                {
+                  "type": "message",
+                  "text": {
+                    "tr": "“Perşembe iş çıkışı kahve? Bu sefer hesap benden, köfteyi de baştan söyleriz.”",
+                    "en": "'Coffee after work Thursday? My treat this time, and we start with meatballs.'"
+                  }
+                }
+              ],
+              "elseItems": [
+                {
+                  "type": "message",
+                  "text": {
+                    "tr": "“Perşembe iş çıkışı kahve? Köfteyi baştan söyleriz bu sefer.”",
+                    "en": "'Coffee after work Thursday? We're ordering meatballs right away this time.'"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "message",
-          "text": {
-            "tr": "Perşembe olur dedim. Sana sormadan.",
-            "en": "Told her Thursday works. Didn't even have to ask you first."
-          }
+          "type": "conditional",
+          "condition": { "var": "teased_advisor", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Perşembe olur dedim. Gizli danışmanıma sormadan.",
+                "en": "Told her Thursday works. Didn't even ask my secret advisor first."
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Perşembe olur dedim. Sana sormadan.",
+                "en": "Told her Thursday works. Didn't even have to ask you first."
+              }
+            }
+          ]
         }
       ],
       "transition": {
@@ -549,8 +780,8 @@
           "en": "Ending · Second Date"
         },
         "summary": {
-          "tr": "Simay Perşembe iş çıkışı kahveye çağırdı—üstelik bu sefer aç gelmemesini tembihleyerek.",
-          "en": "Chloe invited Leo out for coffee after work on Thursday—telling him not to arrive on an empty stomach this time."
+          "tr": "Simay Perşembe iş çıkışı kahveye çağırdı—gün boyu kurduğun cesur hamlelerin karşılığı gece mesajıyla geldi.",
+          "en": "Chloe invited Leo out for coffee after work on Thursday—paying off the honest moves you coached all day."
         }
       }
     },

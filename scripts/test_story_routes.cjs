@@ -23,6 +23,7 @@ vm.runInContext(readFileSync(path.join(__dirname, "preview_story.js"), "utf8"), 
 for (const entry of catalog.stories) {
   test(entry.id + " reaches every ending with real waits", () => {
     const endings = new Set();
+    const pubExits = new Set();
     const visited = new Set();
     function visit(run) {
       const event = run.events.at(-1);
@@ -31,12 +32,16 @@ for (const entry of catalog.stories) {
         if (entry.isFree) {
           const gates = run.events.filter((e) => e.kind === "gate");
           assert.equal(gates.length, 2);
-          const confession = run.events.findIndex((e) =>
-            e.kind === "choice" && e.options.some((option) => option.id === "opt_how_is_it"));
-          const friendsSlip = run.events.findIndex((e) =>
+          const kofteDecision = run.events.findIndex((e) =>
+            e.kind === "choice" && e.options.some((option) => option.id === "opt_order_kofte"));
+          const pubExitSlip = run.events.findIndex((e) =>
             e.kind === "message" && e.text.tr.includes("Ne çabuk cevap verdin"));
-          assert.ok(confession >= 0 && confession < run.events.indexOf(gates[0]));
-          assert.ok(friendsSlip > run.events.indexOf(gates[0]) && friendsSlip < run.events.indexOf(gates[1]));
+          const pubExitBold = run.events.findIndex((e) =>
+            e.kind === "message" && e.text.tr.includes("bütün tuşlara birden bastın"));
+          const pubExitIdx = pubExitSlip >= 0 ? pubExitSlip : pubExitBold;
+          assert.ok(kofteDecision >= 0 && kofteDecision < run.events.indexOf(gates[0]));
+          assert.ok(pubExitIdx > run.events.indexOf(gates[0]) && pubExitIdx < run.events.indexOf(gates[1]));
+          pubExits.add(pubExitSlip >= 0 ? "slip" : "bold");
           assert.equal(event.endingId === "dont_call", run.vars.pressed_again);
           if (run.vars.pressed_again) {
             const refusal = run.events.find(e => e.kind === "message" &&
@@ -61,9 +66,9 @@ for (const entry of catalog.stories) {
       assert.equal(event.kind, "choice");
       const waitSec = run.events.filter((e) => e.kind === "delay").reduce((sum, e) => sum + (e.until - e.at) / 1000, 0);
       const gateMarks = run.events.filter((e) => e.kind === "gate").map((g) => g.completedAct).join(",");
-      const seenLunch = run.events.some((e) => e.kind === "choice" && e.options.some((o) => o.id === "opt_how_is_it"));
-      const seenSlip = run.events.some((e) => e.kind === "message" && e.text.tr.includes("Ne çabuk cevap verdin"));
-      const stateSig = event.options.map((o) => o.id).join(",") + "|" + JSON.stringify(run.vars) + "|" + waitSec + "|" + gateMarks + "|" + seenLunch + "|" + seenSlip;
+      const seenKofte = run.events.some((e) => e.kind === "choice" && e.options.some((o) => o.id === "opt_order_kofte"));
+      const seenExit = run.events.some((e) => e.kind === "message" && (e.text.tr.includes("Ne çabuk cevap verdin") || e.text.tr.includes("bütün tuşlara birden bastın")));
+      const stateSig = event.options.map((o) => o.id).join(",") + "|" + JSON.stringify(run.vars) + "|" + waitSec + "|" + gateMarks + "|" + seenKofte + "|" + seenExit;
       if (visited.has(stateSig)) return;
       visited.add(stateSig);
       for (const i of [0, 1]) {
@@ -82,5 +87,8 @@ for (const entry of catalog.stories) {
     }
     visit(engine.newRun(entry.id, 0));
     assert.deepEqual(endings, new Set(Object.keys(entry.endings)));
+    if (entry.isFree) {
+      assert.deepEqual(pubExits, new Set(["slip", "bold"]));
+    }
   });
 }

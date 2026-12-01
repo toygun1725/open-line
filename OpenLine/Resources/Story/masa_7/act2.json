@@ -14,10 +14,45 @@
           }
         },
         {
+          "type": "conditional",
+          "condition": { "var": "skeptic_start", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Başta beni başından savacaktın, bugün en çok sana güvendim iyi mi.",
+                "en": "Funny how you almost brushed me off at noon—and now you're the one carrying my whole day."
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Bu arada bugün ilk defa iyi gidiyo diye yazdım sana. Panik yok.",
+                "en": "Just texting to say it's actually going great—zero panic this time."
+              }
+            }
+          ]
+        },
+        {
+          "type": "conditional",
+          "condition": { "var": "asked_phone", "op": "eq", "value": false },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Demin garsonla şakalaşırken “sabah arkadaşıma bile ne giysem diye sordum” diye ağzından kaçırdı. İyi ki yürüyüşte üstelememişim.",
+                "en": "She just let slip while joking with the bartender that she asked her friend what to wear this morning. Glad I played it cool on the walk."
+              }
+            }
+          ]
+        },
+        {
           "type": "message",
           "text": {
-            "tr": "Bu arada bugün ilk defa iyi gidiyo diye yazdım sana. Bi şey sormuycam.",
-            "en": "Just texting to say it's going well—for once I'm not even panicking."
+            "tr": "Lavaboya gitti, bardaklar boşaldı. Gelmeden ikinci turu söyleyeyim mi?",
+            "en": "She went to the restroom and our glasses are empty. Order a second round before she's back?"
           }
         }
       ],
@@ -26,26 +61,57 @@
         "choiceKind": "standard",
         "options": [
           {
-            "id": "opt_glad_to_hear",
+            "id": "opt_order_round",
             "label": {
-              "tr": "Bunu duymak iyi geldi dostum.",
-              "en": "Really glad to hear that, buddy."
+              "tr": "Söyle, gelince hazır olsun.",
+              "en": "Order them, surprise her."
             },
             "effects": [
-              { "var": "vibe_percent", "op": "add", "value": 2 }
+              { "var": "vibe_percent", "op": "add", "value": 3 }
             ],
-            "target": "act2_band_warmup_wait"
+            "target": "act2_order_round"
           },
           {
-            "id": "opt_how_are_fries",
+            "id": "opt_wait_round",
             "label": {
-              "tr": "Patates nasıl, bari onu söyle.",
-              "en": "Okay but how are the fries?"
+              "tr": "Bekle, belki kalkmak ister.",
+              "en": "Wait, maybe she wants to leave."
             },
-            "target": "act2_band_warmup_wait"
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": -2 }
+            ],
+            "target": "act2_wait_round"
           }
         ]
       }
+    },
+    {
+      "id": "act2_order_round",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Söyledim. Masaya dönünce “aklımı mı okudun?” dedi.",
+            "en": "Ordered them. She came back and smiled: 'Did you read my mind?'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_band_warmup_wait" }
+    },
+    {
+      "id": "act2_wait_round",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Bekledim. Gelince “bi tur daha söylesek mi, birazdan grup çıkıcak” dedi. Söyledik.",
+            "en": "Waited. She got back and said, 'Should we get another round? A band's about to start.' So we did."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_band_warmup_wait" }
     },
     {
       "id": "act2_band_warmup_wait",
@@ -123,6 +189,7 @@
               "en": "Admit you missed it and ask again."
             },
             "effects": [
+              { "var": "sat_closer", "op": "set", "value": false },
               { "var": "vibe_percent", "op": "add", "value": -4 }
             ],
             "target": "act2_ask_again"
@@ -130,12 +197,12 @@
           {
             "id": "opt_move_closer",
             "label": {
-              "tr": "Yanındaki sandalye boş mu? Oraya geçsene.",
+              "tr": "Yanındaki sandalye boş mu? Oraya geç.",
               "en": "Seat next to her free? Move closer."
             },
             "effects": [
               { "var": "sat_closer", "op": "set", "value": true },
-              { "var": "vibe_percent", "op": "add", "value": 4 }
+              { "var": "vibe_percent", "op": "add", "value": 5 }
             ],
             "target": "act2_move_closer"
           }
@@ -161,7 +228,136 @@
           }
         }
       ],
-      "transition": { "type": "next", "target": "act2_set_wait" }
+      "transition": { "type": "next", "target": "act2_across_break_wait" }
+    },
+    {
+      "id": "act2_across_break_wait",
+      "act": 2,
+      "items": [
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "pub · müzik yükseliyor",
+            "en": "pub · band getting louder"
+          }
+        }
+      ],
+      "transition": {
+        "type": "delay",
+        "seconds": 1800,
+        "target": "act2_across_break",
+        "liveActivity": {
+          "phase": "pub_loud_set",
+          "currentStage": 3,
+          "totalStages": 4,
+          "stages": [
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
+          ],
+          "shortTitle": {
+            "tr": "Canlı müzik",
+            "en": "Live music"
+          },
+          "statusBody": {
+            "tr": "Grup çalıyor · ses iyice yükseldi",
+            "en": "Band playing · volume picking up"
+          },
+          "icon": "music.quarternote.3"
+        }
+      }
+    },
+    {
+      "id": "act2_across_break",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Ses iyice yükseldi, bağırarak konuşuyoruz.",
+            "en": "It's gotten way too loud, we're basically shouting across the table."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Simay “beş dakika kapı önünde hava alalım mı?” dedi.",
+            "en": "Chloe asked, 'Want to step outside for five minutes of air?'"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_step_outside_air",
+            "label": {
+              "tr": "Çıkın, dışarıda sakin sakin konuşun.",
+              "en": "Go outside and actually talk."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 3 }
+            ],
+            "target": "act2_outside_air"
+          },
+          {
+            "id": "opt_suggest_leaving",
+            "label": {
+              "tr": "“İstersen geç oldu, kalkalım” de.",
+              "en": "Say it's late if she wants to go."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": -6 }
+            ],
+            "target": "act2_too_cautious"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act2_outside_air",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Çıktık. Serin hava iyi geldi, içerinin gürültüsünden sonra bi anda rahatladık.",
+            "en": "Stepped out. Cool air felt great—we both relaxed the second we left the noise."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Bugün hiç bitecek gibi değil” dedi gülerek. İçeri geri geçtik.",
+            "en": "She smiled: 'Feels like today could just keep going.' Headed back inside."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_mert_wait" }
+    },
+    {
+      "id": "act2_too_cautious",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“İstersen geç oldu, kalkabiliriz” dedim.",
+            "en": "I said, 'It's getting late if you want to head out.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Yok, sadece hava alalım dedim. Biraz daha otururuz” dedi. Biraz geri çekildi sanki.",
+            "en": "She went, 'No, just wanted some air. We can stay a bit.' Felt like she pulled back a hair."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_mert_wait" }
     },
     {
       "id": "act2_move_closer",
@@ -199,7 +395,7 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 1200,
+        "seconds": 1800,
         "target": "act2_first_meeting",
         "liveActivity": {
           "phase": "first_meeting_talk",
@@ -259,13 +455,16 @@
               "tr": "Sen ne hatırlıyosan onu söyle.",
               "en": "Just tell her what you remember."
             },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 1 }
+            ],
             "target": "act2_birthday_balcony"
           },
           {
             "id": "opt_ask_where_she_saw",
             "label": {
               "tr": "Sorsana, o seni ilk nerde görmüş?",
-              "en": "Ask where she first remembers seeing you."
+              "en": "Ask where she first saw you."
             },
             "effects": [
               { "var": "vibe_percent", "op": "add", "value": 2 }
@@ -329,18 +528,72 @@
           }
         },
         {
-          "type": "system",
-          "severity": "info",
+          "type": "message",
           "text": {
-            "tr": "atacan telefonu cebine koydu",
-            "en": "leo slipped his phone into his pocket"
+            "tr": "Kalbim ağzımda atıyo. Boş boş bakmayayım, ne diyeyim buna?",
+            "en": "Heart's pounding. Don't let me just stare—what do I say?"
           }
         }
       ],
-      "transition": { "type": "next", "target": "act2_set_wait" }
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_glad_she_asked",
+            "label": {
+              "tr": "“İyi ki sormuşsun” de, gözlerine bak.",
+              "en": "Look at her: 'Glad you asked.'"
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 3 }
+            ],
+            "target": "act2_name_reply_warm"
+          },
+          {
+            "id": "opt_tease_ferry",
+            "label": {
+              "tr": "“Vapurdan el sallasaydın ya” diye takıl.",
+              "en": "Tease: 'Should've waved back.'"
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act2_name_reply_tease"
+          }
+        ]
+      }
     },
     {
-      "id": "act2_set_wait",
+      "id": "act2_name_reply_warm",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Gözlerine bakıp “iyi ki sormuşsun” dedim. Sustu, gülümsedi, omzu omzuma yaslandı. Telefonu cebime koyuyorum.",
+            "en": "Looked right at her and said, 'I'm glad you asked.' She smiled, leaned her shoulder into mine. Putting my phone away."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_mert_wait" }
+    },
+    {
+      "id": "act2_name_reply_tease",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Vapurdan el sallasaydın iki sene kazanırdık” dedim. Güldü, “senin fark etmen yine iki sene sürerdi” dedi.",
+            "en": "Said, 'Wave from the ferry and we'd have saved two years.' She laughed: 'Still would've taken you two years to notice.'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_mert_wait" }
+    },
+    {
+      "id": "act2_mert_wait",
       "act": 2,
       "items": [
         {
@@ -354,8 +607,8 @@
       ],
       "transition": {
         "type": "delay",
-        "seconds": 6600,
-        "target": "act2_another_show",
+        "seconds": 4800,
+        "target": "act2_mert_texts",
         "liveActivity": {
           "phase": "pub_live_set",
           "currentStage": 3,
@@ -379,21 +632,221 @@
       }
     },
     {
-      "id": "act2_another_show",
+      "id": "act2_mert_texts",
       "act": 2,
       "items": [
         {
           "type": "message",
           "text": {
-            "tr": "“Bunları bi daha dinlemeye gelelim mi?” dedim.",
-            "en": "Just asked her, 'Should we come see this band again?'"
+            "tr": "Bu arada az önce gerçek Mert yazdı. Dağdan inmiş sonunda.",
+            "en": "By the way, the real Sam just texted. Guess he finally got reception."
           }
         },
         {
           "type": "message",
           "text": {
-            "tr": "“Olur ama bu sefer öne oturalım. İki saattir yarısını duydum söylediklerinin” dedi.",
-            "en": "She said, 'Yes, as long as we sit closer to the front next time—I missed half of what you said all night.'"
+            "tr": "“Oğlum buluşma nasıl geçti, niye tek kelime yazmadın?” diyo. Ekrana bakıp güldüm.",
+            "en": "He goes, 'Dude, how'd the date go? Why didn't you text once?' Couldn't stop laughing."
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_tell_mert_coach",
+            "label": {
+              "tr": "“Yanlış numara senden iyi koç çıktı” de.",
+              "en": "Say wrong number coached you better."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act2_mert_coach_reply"
+          },
+          {
+            "id": "opt_tell_mert_later",
+            "label": {
+              "tr": "“Sonra anlatırım, hâlâ masadayım” de.",
+              "en": "Say you're still out, tell him later."
+            },
+            "effects": [
+              { "var": "vibe_percent", "op": "add", "value": 2 }
+            ],
+            "target": "act2_mert_later_reply"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act2_mert_coach_reply",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Yazdım. “Kim lan o, selam söyle” dedi.",
+            "en": "Sent it. He replied, 'Who the hell is that—tell them hi.'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_mert_wrap" }
+    },
+    {
+      "id": "act2_mert_later_reply",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Öyle yazdım, telefonu kapattım. İnanamadı saatlerdir birlikte olmamıza.",
+            "en": "Sent that and locked it. Couldn't believe we're still out together."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_mert_wrap" }
+    },
+    {
+      "id": "act2_mert_wrap",
+      "act": 2,
+      "items": [
+        {
+          "type": "conditional",
+          "condition": { "var": "sat_closer", "op": "eq", "value": true },
+          "thenItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "Simay “yanıma geçmesen bütün gece işaret diliyle anlaşacaktık” dedi. “Bi daha dinlemeye gelelim mi?” dedim, “olur” dedi.",
+                "en": "Chloe said, 'If you hadn't moved over here we'd have been using sign language all night.' Asked if we should see this band again—she said yes."
+              }
+            }
+          ],
+          "elseItems": [
+            {
+              "type": "message",
+              "text": {
+                "tr": "“Bunları bi daha dinlemeye gelelim mi?” dedim. “Olur ama bu sefer öne oturalım, yarısını duydum söylediklerinin” dedi.",
+                "en": "Asked if we should see this band again. She said, 'Yes, as long as we sit closer next time—I missed half of what you said.'"
+              }
+            }
+          ]
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_bill_wait" }
+    },
+    {
+      "id": "act2_bill_wait",
+      "act": 2,
+      "items": [
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "pub · son şarkı · hesap geliyor",
+            "en": "pub · last song · tab arriving"
+          }
+        }
+      ],
+      "transition": {
+        "type": "delay",
+        "seconds": 4800,
+        "target": "act2_bill_moment",
+        "liveActivity": {
+          "phase": "pub_bill",
+          "currentStage": 3,
+          "totalStages": 4,
+          "stages": [
+            { "tr": "Masa 7", "en": "Table 7" },
+            { "tr": "Kahve", "en": "Coffee" },
+            { "tr": "Pub", "en": "Pub" },
+            { "tr": "Dönüş", "en": "Walk Home" }
+          ],
+          "shortTitle": {
+            "tr": "Son şarkı",
+            "en": "Last song"
+          },
+          "statusBody": {
+            "tr": "Grup bitiriyor · hesap isteniyor",
+            "en": "Band wrapping up · getting the tab"
+          },
+          "icon": "music.note"
+        }
+      }
+    },
+    {
+      "id": "act2_bill_moment",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Son şarkı bitti, hesabı istedik. Simay hemen kartını çıkardı, “yarı yarıya ödeyelim” dedi.",
+            "en": "Last song ended, we asked for the tab. Chloe pulled her card out right away: 'Let's split it.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Israr edip ters düşmek istemiyorum ama ufak bi jest de yapmak istiyorum. Ne diyeyim?",
+            "en": "Don't want to make it awkward by insisting, but I'd like to do something nice. What do I say?"
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_bill_next_time",
+            "label": {
+              "tr": "“Bugün benden, dahaki senden” de.",
+              "en": "Say: 'My treat, you get next time.'"
+            },
+            "effects": [
+              { "var": "bill_next_time", "op": "set", "value": true },
+              { "var": "vibe_percent", "op": "add", "value": 4 }
+            ],
+            "target": "act2_bill_promise"
+          },
+          {
+            "id": "opt_bill_split",
+            "label": {
+              "tr": "Israr etme, “tamam yarı yarıya” de.",
+              "en": "Don't push, split it fifty-fifty."
+            },
+            "effects": [
+              { "var": "bill_next_time", "op": "set", "value": false }
+            ],
+            "target": "act2_bill_split"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act2_bill_promise",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Dedim. Kaşını kaldırıp gülümsedi, “anlaştık o zaman” dedi.",
+            "en": "Said it. She raised an eyebrow and smiled: 'Deal.'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_closing_wait" }
+    },
+    {
+      "id": "act2_bill_split",
+      "act": 2,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Üstelemedim, bölüştük. “Rahat adamsın, bunu sevdim” dedi.",
+            "en": "Didn't fight it, we split it. She said, 'Easygoing—I like that.'"
           }
         }
       ],
@@ -408,14 +861,14 @@
           "severity": "info",
           "text": {
             "tr": "pub · gece sonu · çıkışa doğru",
-            "en": "pub · last set · heading out"
+            "en": "pub · closing time · heading out"
           }
         }
       ],
       "transition": {
         "type": "delay",
-        "seconds": 6000,
-        "target": "act2_friends_at_door",
+        "seconds": 4200,
+        "target": "act2_exit_router",
         "liveActivity": {
           "phase": "pub_closing",
           "currentStage": 3,
@@ -431,16 +884,43 @@
             "en": "Leaving the pub"
           },
           "statusBody": {
-            "tr": "Hesap ödeniyor · çıkışa geçiyorlar",
-            "en": "Paying the tab · stepping outside"
+            "tr": "Montlar giyiliyor · çıkışa geçiyorlar",
+            "en": "Grabbing coats · stepping outside"
           },
           "icon": "moon.stars"
         }
       }
     },
     {
-      "id": "act2_friends_at_door",
+      "id": "act2_exit_router",
       "act": 2,
+      "items": [
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "pub · çıkış kapısı",
+            "en": "pub · front door"
+          }
+        }
+      ],
+      "transition": {
+        "type": "conditionalNext",
+        "branches": [
+          {
+            "condition": { "var": "vibe_percent", "op": "gte", "value": 74 },
+            "target": "act2_friends_at_door_bold"
+          }
+        ],
+        "fallback": "act2_friends_at_door_slip"
+      }
+    },
+    {
+      "id": "act2_friends_at_door_slip",
+      "act": 2,
+      "effects": [
+        { "var": "pub_slipped_friends", "op": "set", "value": true }
+      ],
       "items": [
         {
           "type": "message",
@@ -464,6 +944,52 @@
           }
         }
       ],
+      "transition": { "type": "next", "target": "act2_end_gate" }
+    },
+    {
+      "id": "act2_friends_at_door_bold",
+      "act": 2,
+      "effects": [
+        { "var": "pub_slipped_friends", "op": "set", "value": false }
+      ],
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Çıkarken bi arkadaşım gördü beni. Simay’la tanıştırdım.",
+            "en": "Ran into a buddy of mine right at the door. Introduced Chloe."
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "“Aa, siz beraber misiniz?” dedi. Bu sefer paniklemedim; Simay’a bakıp gülerek “Öğlen kahveye çıktık… bayağı uzadı” dedim.",
+            "en": "He goes, 'Oh, are you two together?' Didn't panic this time—looked at Chloe and smiled: 'Met for coffee at noon… kind of kept going.'"
+          }
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Arkadaş “ooo tamam ben kaçtım” diye gitti. Kapıdan çıkınca Simay dönüp “İki senedir sustun, bugün bütün tuşlara birden bastın” dedi.",
+            "en": "My friend grinned and took off. Outside, Chloe turned to me: 'Quiet for two years, and tonight you hit every button at once.'"
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "act2_end_gate" }
+    },
+    {
+      "id": "act2_end_gate",
+      "act": 2,
+      "items": [
+        {
+          "type": "system",
+          "severity": "info",
+          "text": {
+            "tr": "2. perde sonu · dönüş yolu",
+            "en": "end of act 2 · walk home"
+          }
+        }
+      ],
       "transition": {
         "type": "actBreak",
         "completedAct": 2,
@@ -473,8 +999,8 @@
           "en": "End of Act 2 · Walk Home"
         },
         "subtitle": {
-          "tr": "Kapıda o garip “arkadaşız” çıkışı havada kaldı. Dönüş yoluna geçmek için kısa bir reklam izle veya Tam Erişimi aç.",
-          "en": "That 'just friends' slip is hanging in the air outside the pub. Watch a short ad for Act 3 or unlock All Access."
+          "tr": "Kapıdaki karşılaşma havada kaldı. Dönüş yolundaki iki sokağa geçmek için kısa bir reklam izle veya Tam Erişimi aç.",
+          "en": "That moment outside the pub is still hanging in the air. Watch a short ad for Act 3 or unlock All Access."
         },
         "target": "act3_two_blocks"
       }

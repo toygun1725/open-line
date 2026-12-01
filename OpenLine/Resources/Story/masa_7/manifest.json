@@ -1,6 +1,6 @@
 {
   "storyId": "open-line-masa-7",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "startNodeId": "act1_opening",
   "checkpoints": [
     {
@@ -13,10 +13,10 @@
     },
     {
       "id": "act1_coffee",
-      "nodeId": "act1_concert_memory",
+      "nodeId": "act1_table_return",
       "title": {
-        "tr": "2. Kahve · Öğleden Sonra: Geçen Yazki Konser",
-        "en": "2. Coffee · Afternoon: Last Summer's Concert"
+        "tr": "2. Kahve · Öğleden Sonra: Masa 7",
+        "en": "2. Coffee · Afternoon: Table 7"
       }
     },
     {
@@ -37,9 +37,17 @@
     }
   ],
   "variables": {
-    "vibe_percent": { "type": "int", "default": 68, "min": 0, "max": 100 },
+    "vibe_percent": { "type": "int", "default": 56, "min": 0, "max": 100 },
     "skeptic_start": { "type": "bool", "default": false },
+    "ordered_kofte": { "type": "bool", "default": false },
+    "concert_honest": { "type": "bool", "default": false },
+    "texted_across": { "type": "bool", "default": false },
+    "teased_advisor": { "type": "bool", "default": false },
+    "chose_walk_early": { "type": "bool", "default": false },
+    "asked_phone": { "type": "bool", "default": false },
     "sat_closer": { "type": "bool", "default": false },
+    "bill_next_time": { "type": "bool", "default": false },
+    "pub_slipped_friends": { "type": "bool", "default": false },
     "pressed_space": { "type": "bool", "default": false },
     "pressed_again": { "type": "bool", "default": false }
   }
