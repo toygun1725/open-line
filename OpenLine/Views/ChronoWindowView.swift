@@ -393,7 +393,7 @@ struct LineInfoSheetView: View {
         let titleText = story.title.text(for: lang)
         let knowsSender = engine.hasPlayerReplied
         let infoPrimary = knowsSender ? sender : titleText
-        let stageIdx = max(0, min(story.stageLabels.count - 1, engine.currentStage - 1))
+        let stageIdx = max(0, min(story.stageLabels.count - 1, engine.activeStageIndex - 1))
         let stageName = story.stageLabels.indices.contains(stageIdx)
             ? story.stageLabels[stageIdx].text(for: lang) : ""
         let subtitleLine: String? = knowsSender
