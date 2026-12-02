@@ -240,6 +240,11 @@ enum AppTypography {
         }
     }
 
+    static func action(size: CGFloat = 13.5, weight: Font.Weight = .semibold) -> Font {
+        safeCustomFont(name: "PlusJakartaSans-Regular", size: size)?.weight(weight)
+            ?? .system(size: size, weight: weight)
+    }
+
     static func telemetry(size: CGFloat = 12) -> Font {
         (safeCustomFont(name: "CourierPrime-Regular", size: size) ?? .system(size: size, design: .monospaced)).monospacedDigit()
     }
@@ -260,5 +265,88 @@ enum AppTypography {
         }
         #endif
         return nil
+    }
+}
+
+struct LiquidSpringButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.968 : 1.0)
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+            .animation(
+                reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.72),
+                value: configuration.isPressed
+            )
+    }
+}
+
+struct LiquidPrimaryButtonSurface: ViewModifier {
+    let palette: StoryPalette
+    var cornerRadius: CGFloat = 14
+    var tintOverride: Color? = nil
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background(
+                Group {
+                    if let tintOverride {
+                        shape.fill(tintOverride)
+                    } else {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [palette.keyChosenTop, palette.keyChosenBottom],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    }
+                }
+            )
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.36), .white.opacity(0.08)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            )
+            .shadow(color: .black.opacity(0.20), radius: 7, y: 3.5)
+            .contentShape(shape)
+    }
+}
+
+struct LiquidSecondaryButtonSurface: ViewModifier {
+    let palette: StoryPalette
+    var cornerRadius: CGFloat = 14
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background(
+                shape.fill(
+                    LinearGradient(
+                        colors: [palette.keyWhiteTop.opacity(0.88), palette.keyWhiteBottom.opacity(0.68)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            )
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.36), palette.keyWhiteBorder.opacity(0.38)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            )
+            .shadow(color: .black.opacity(0.10), radius: 5, y: 2)
+            .contentShape(shape)
     }
 }

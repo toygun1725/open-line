@@ -82,7 +82,7 @@ struct EndingCardView: View {
                                 .font(AppTypography.telemetry(size: 10.5).weight(.semibold))
                                 .foregroundStyle(Color(red: 0.608, green: 0.796, blue: 0.906))
                             Text(tr ? "Kuzey Sırtı’nı ve Beklemesiz Tekrarı Aç" : "Unlock North Ridge & Instant Replays")
-                                .font(AppTypography.control(style: fontStyle, size: 13, weight: .semibold))
+                                .font(AppTypography.action(size: 13))
                                 .foregroundStyle(.white)
                         }
                         Spacer(minLength: 6)
@@ -93,45 +93,47 @@ struct EndingCardView: View {
                             .padding(.vertical, 4)
                             .background(Color(red: 0.94, green: 0.84, blue: 0.76), in: Capsule())
                     }
-                    .padding(11)
+                    .padding(12)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(Color(red: 0.086, green: 0.169, blue: 0.239))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Color(red: 0.608, green: 0.796, blue: 0.906).opacity(0.45), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [.white.opacity(0.32), Color(red: 0.608, green: 0.796, blue: 0.906).opacity(0.45)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                ),
+                                lineWidth: 1
+                            )
                     )
+                    .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidSpringButtonStyle())
             }
 
             Button(action: onRestart) {
                 Text(isWatchingAd ? (tr ? "Reklam açılıyor…" : "Opening ad…")
                     : isPaid ? (tr ? "Yeniden başla" : "Play again")
                     : (tr ? "Reklam izle ve yeniden başla" : "Watch ad and play again"))
-                    .font(AppTypography.control(style: fontStyle, size: 14, weight: .semibold))
+                    .font(AppTypography.action(size: 14))
                     .foregroundStyle(palette.keyChosenText)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(accent)
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .modifier(LiquidPrimaryButtonSurface(palette: palette, tintOverride: isNegative ? accent : nil))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LiquidSpringButtonStyle())
             .disabled(isWatchingAd)
 
             Button(action: onHome) {
                 Text(tr ? "Ana menüye dön" : "Main menu")
-                    .font(AppTypography.control(style: fontStyle, size: 13.5, weight: .semibold))
+                    .font(AppTypography.action(size: 13.5))
                     .foregroundStyle(palette.inkPrimary)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(palette.plateBorder, lineWidth: 1.2)
-                    )
+                    .modifier(LiquidSecondaryButtonSurface(palette: palette))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LiquidSpringButtonStyle())
         }
         .padding(15)
         .background(

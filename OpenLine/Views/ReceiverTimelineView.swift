@@ -424,22 +424,13 @@ private struct ActiveDelayBannerView: View {
                         Image(systemName: "forward.end.fill")
                             .font(.caption.weight(.semibold))
                         Text(tr ? "Beklemeyi geç" : "Skip wait")
-                            .font(AppTypography.control(style: .editorial, size: 13, weight: .semibold))
+                            .font(AppTypography.action(size: 13.5))
                     }
                     .foregroundStyle(palette.keyChosenText)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [palette.keyChosenTop, palette.keyChosenBottom],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .modifier(LiquidPrimaryButtonSurface(palette: palette))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidSpringButtonStyle())
             } else {
                 if !didReduceByAd {
                     Button(action: onReduceWaitByAd) {
@@ -454,21 +445,12 @@ private struct ActiveDelayBannerView: View {
                                 Text(tr ? "Reklam izle · 15 dk kısalt" : "Watch ad · Skip 15 min")
                             }
                         }
-                        .font(AppTypography.control(style: .editorial, size: 13, weight: .semibold))
+                        .font(AppTypography.action(size: 13.5))
                         .foregroundStyle(palette.keyChosenText)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [palette.keyChosenTop, palette.keyChosenBottom],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
-                                )
-                        )
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .modifier(LiquidPrimaryButtonSurface(palette: palette))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(LiquidSpringButtonStyle())
                     .disabled(isWatchingAd)
                 } else {
                     Label(
@@ -484,16 +466,13 @@ private struct ActiveDelayBannerView: View {
                         Image(systemName: "forward.end")
                             .font(.caption.weight(.semibold))
                         Text(tr ? "Tam Erişim ile beklemeyi geç" : "Skip wait with All-Access")
-                            .font(AppTypography.control(style: .editorial, size: 12.5, weight: .semibold))
+                            .font(AppTypography.action(size: 13))
                     }
-                    .foregroundStyle(palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(palette.plateBorder, lineWidth: 1)
-                    )
+                    .foregroundStyle(palette.inkPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .modifier(LiquidSecondaryButtonSurface(palette: palette))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidSpringButtonStyle())
                 .disabled(isWatchingAd)
             }
         }

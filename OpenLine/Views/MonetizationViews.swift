@@ -31,7 +31,7 @@ struct ActBreakGateCardView: View {
             }
             .padding(.vertical, 8)
         } else {
-            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(tr ? "PERDE ARASI · \(completedAct) ➔ \(nextAct)" : "ACT BREAK · \(completedAct) ➔ \(nextAct)")
@@ -41,7 +41,7 @@ struct ActBreakGateCardView: View {
                 }
 
                 Text(title)
-                    .font(AppTypography.control(style: fontStyle, size: 16, weight: .bold))
+                    .font(AppTypography.action(size: 16, weight: .bold))
                     .foregroundStyle(palette.inkPrimary)
 
                 Text(subtitle)
@@ -60,45 +60,22 @@ struct ActBreakGateCardView: View {
                             Text(tr ? "1 Reklam İzle ve \(nextAct). Perde'ye Geç" : "Watch 1 Ad to Unlock Act \(nextAct)")
                         }
                     }
-                    .font(AppTypography.control(style: fontStyle, size: 13.5, weight: .semibold))
+                    .font(AppTypography.action(size: 13.5))
                     .foregroundStyle(palette.keyChosenText)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [palette.keyChosenTop, palette.keyChosenBottom],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                            .shadow(color: palette.keyChosenSkirt, radius: 0, x: 0, y: 2.5)
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .modifier(LiquidPrimaryButtonSurface(palette: palette))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidSpringButtonStyle())
                 .disabled(isWatchingAd)
 
                 Button(action: onOpenPaywall) {
                     Text(tr ? "Reklamsız + Tüm Hikâyeler (\(priceDisplay))" : "Ad-Free + All Stories (\(priceDisplay))")
-                        .font(AppTypography.control(style: fontStyle, size: 12.5, weight: .semibold))
+                        .font(AppTypography.action(size: 13))
                         .foregroundStyle(palette.inkPrimary)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [palette.keyWhiteTop, palette.keyWhiteBottom],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(palette.keyWhiteBorder, lineWidth: 1)
-                                )
-                        )
+                        .modifier(LiquidSecondaryButtonSurface(palette: palette))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidSpringButtonStyle())
                 .disabled(isWatchingAd)
             }
             .padding(14)
@@ -111,8 +88,17 @@ struct ActBreakGateCardView: View {
                             endPoint: .bottom
                         )
                     )
-                    .overlay(shape.strokeBorder(palette.accent, lineWidth: 1.5))
-                    .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+                    .overlay(
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.32), palette.accent.opacity(0.45)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1.2
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.10), radius: 7, y: 3)
             )
             .padding(.vertical, 4)
         }
@@ -254,8 +240,13 @@ struct AllAccessPaywallSheetView: View {
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(warmGold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(.white.opacity(0.42), lineWidth: 1)
+                            )
+                            .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(LiquidSpringButtonStyle())
 
                         Button {
                             Task {
@@ -266,15 +257,19 @@ struct AllAccessPaywallSheetView: View {
                             }
                         } label: {
                             Text(tr ? "Satın Alımı Geri Yükle" : "Restore Purchases")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.white.opacity(0.9))
+                                .font(AppTypography.action(size: 14, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.92))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(.white.opacity(0.26), lineWidth: 1)
+                                        .fill(.white.opacity(0.07))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(.white.opacity(0.24), lineWidth: 1)
                                 )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(LiquidSpringButtonStyle())
                     }
                 }
                 .padding(20)

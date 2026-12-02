@@ -578,9 +578,13 @@ private struct InboxMessageView: View {
                 }
                 Button(action: onOpen) {
                     Text(actionTitle(locked: locked, tr: tr))
-                        .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(.black).background(line.palette.keyWhiteBottom, in: RoundedRectangle(cornerRadius: 12))
-                }.buttonStyle(.plain).padding(.top, 10)
+                        .font(AppTypography.action(size: 15, weight: .bold))
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .foregroundStyle(line.palette.keyChosenText)
+                        .modifier(LiquidPrimaryButtonSurface(palette: line.palette))
+                }
+                .buttonStyle(LiquidSpringButtonStyle())
+                .padding(.top, 10)
             }
         }.padding(13)
         .modifier(InboxGlass(radius: 22, shade: line.palette.windowTop))

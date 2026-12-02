@@ -524,18 +524,31 @@ button:disabled {
 }
 .action,
 .alt {
-  padding: 10px 14px;
-  min-height: 44px;
-  border-radius: 12px;
+  padding: 11px 15px;
+  min-height: 46px;
+  border-radius: 14px;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
+  transition: transform .15s cubic-bezier(.22, 1, .36, 1), opacity .15s, filter .15s;
+}
+.action:enabled:active,
+.alt:enabled:active,
+.ending-upsell:active {
+  transform: scale(0.968);
+  opacity: 0.9;
 }
 .action {
-  background: #efd6c3;
-  color: #291e1a;
+  background: linear-gradient(160deg, #f3decb, #e7c9b0);
+  color: #261915;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 .alt {
   color: inherit;
-  border: 1px solid currentColor;
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .detail .action,
 .panel .action {
@@ -600,14 +613,20 @@ button:disabled {
 .chat.nightchat .sender-label { color: var(--lit); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
 .chat.nightchat .bubble { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32); }
 .chat.nightchat .choices button {
-  background: #442d39;
+  background: linear-gradient(160deg, rgba(64, 38, 52, 0.78), rgba(44, 26, 37, 0.72));
   color: #faf0ee;
-  border-color: rgba(244, 194, 200, 0.48);
+  border-color: rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.24);
 }
 .chat.icechat.nightchat .choices button {
-  background: #263f55;
+  background: linear-gradient(160deg, rgba(30, 52, 72, 0.80), rgba(20, 38, 54, 0.74));
   color: #f0f7fc;
-  border-color: rgba(155, 203, 231, 0.48);
+  border-color: rgba(155, 203, 231, 0.28);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.24);
 }
 .chat.nightchat .sent-bubble {
   background: linear-gradient(135deg, #b33659, #8b2542);
@@ -860,6 +879,7 @@ button:disabled {
 .choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
   margin: 12px 0;
 }
@@ -892,8 +912,8 @@ button:disabled {
 }
 .choices button {
   min-width: 0;
-  border: 1.25px solid var(--accent);
-  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, white 66%);
+  border-radius: 16px;
   padding: 12px 12px;
   min-height: 68px;
   display: flex;
@@ -901,9 +921,12 @@ button:disabled {
   justify-content: center;
   font: var(--reply-weight) var(--chat-text-size, 16px)/1.35 var(--reply-family);
   overflow-wrap: anywhere;
-  background: var(--message);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.76));
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
   text-align: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 15px rgba(0, 0, 0, 0.11);
+  transition: transform .15s cubic-bezier(.22, 1, .36, 1), opacity .15s, background .15s;
 }
 @media (max-width: 280px) {
   .choices { grid-template-columns: minmax(0, 1fr); }
@@ -953,7 +976,7 @@ button:disabled {
   .typing-dots i:nth-child(2) { animation-delay: 0.14s; }
   .typing-dots i:nth-child(3) { animation-delay: 0.28s; }
   .bubble.arriving { animation: openline-arrival 220ms ease-out; }
-  .choices button:enabled:active { transform: translateY(2px); }
+  .choices button:enabled:active { transform: scale(0.968); opacity: 0.9; }
   .wait-dot { animation: openline-pulse 1.8s ease-in-out infinite; }
 }
 @keyframes openline-pulse {

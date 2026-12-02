@@ -26,11 +26,8 @@ struct ChronoSwitchBayView: View {
                     textSize: resolvedTextSize,
                     palette: palette
                 )
-            } else {
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 8))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-                layout {
+            } else if typeSize.isAccessibilitySize {
+                VStack(spacing: 8) {
                     ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                         ChronoKeyButton(
                             label: option.label.text(for: language),
@@ -42,6 +39,20 @@ struct ChronoSwitchBayView: View {
                         )
                     }
                 }
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                        ChronoKeyButton(
+                            label: option.label.text(for: language),
+                            isMemoryInject: choiceKind == "memory_inject",
+                            replyFontStyle: replyFontStyle,
+                            textSize: resolvedTextSize,
+                            palette: palette,
+                            action: { onSelect(index) }
+                        )
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 6)
@@ -89,6 +100,7 @@ private struct SentReplyBubbleView: View {
 }
 
 private struct ChronoKeyButton: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let label: String
     let isMemoryInject: Bool
     let replyFontStyle: ReplyFontStyle
@@ -97,46 +109,53 @@ private struct ChronoKeyButton: View {
     let action: () -> Void
 
     var body: some View {
-        let outline = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: 16, style: .continuous)
         Button(action: action) {
             Text(label)
                 .font(AppTypography.reply(style: replyFontStyle, size: textSize))
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .center)
                 .foregroundStyle(palette.inkPrimary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, minHeight: 68, alignment: .center)
-                .background(
-                    LinearGradient(
-                        colors: [palette.keyWhiteTop, palette.keyWhiteBottom],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    in: outline
-                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .frame(minHeight: 68)
+                .background {
+                    if reduceTransparency {
+                        outline.fill(
+                            LinearGradient(
+                                colors: [palette.keyWhiteTop, palette.keyWhiteBottom],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    } else {
+                        ZStack {
+                            outline.fill(.thinMaterial)
+                            outline.fill(
+                                LinearGradient(
+                                    colors: [palette.keyWhiteTop.opacity(0.78), palette.keyWhiteBottom.opacity(0.70)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        }
+                    }
+                }
                 .overlay(
                     outline.strokeBorder(
-                        palette.accent.opacity(0.92),
-                        style: StrokeStyle(lineWidth: 1.25, dash: isMemoryInject ? [4, 2] : [])
+                        LinearGradient(
+                            colors: [.white.opacity(0.42), palette.accent.opacity(0.36)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        style: StrokeStyle(lineWidth: 1.0, dash: isMemoryInject ? [4, 2] : [])
                     )
                 )
-                .shadow(color: Color.black.opacity(0.18), radius: 5, y: 2.5)
+                .shadow(color: Color.black.opacity(0.18), radius: 7, y: 3.5)
                 .contentShape(outline)
         }
-        .buttonStyle(TactileKeyPressStyle())
-    }
-}
-
-private struct TactileKeyPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .offset(y: configuration.isPressed && !reduceMotion ? 2 : 0)
-            .opacity(configuration.isPressed ? 0.78 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
+        .buttonStyle(LiquidSpringButtonStyle())
     }
 }
