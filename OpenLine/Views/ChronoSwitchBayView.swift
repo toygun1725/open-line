@@ -11,6 +11,7 @@ struct ChronoSwitchBayView: View {
     let replyFontStyle: ReplyFontStyle
     let palette: StoryPalette
     var baseTextSize: CGFloat = 16
+    var sentAt: Date? = nil
     let onSelect: (Int) -> Void
 
     private var resolvedTextSize: CGFloat {
@@ -24,7 +25,8 @@ struct ChronoSwitchBayView: View {
                     chosenLabel: options[chosenIndex].label.text(for: language),
                     replyFontStyle: replyFontStyle,
                     textSize: resolvedTextSize,
-                    palette: palette
+                    palette: palette,
+                    sentAt: sentAt
                 )
             } else if typeSize.isAccessibilitySize {
                 VStack(spacing: 8) {
@@ -65,6 +67,7 @@ private struct SentReplyBubbleView: View {
     let replyFontStyle: ReplyFontStyle
     let textSize: CGFloat
     let palette: StoryPalette
+    let sentAt: Date?
 
     var body: some View {
         let shape = UnevenRoundedRectangle(
@@ -76,25 +79,43 @@ private struct SentReplyBubbleView: View {
         )
         HStack(spacing: 0) {
             Spacer(minLength: 48)
-            Text(chosenLabel)
-                .font(AppTypography.reply(style: replyFontStyle, size: textSize))
-                .foregroundStyle(palette.keyChosenText)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(
-                    shape
-                        .fill(
-                            LinearGradient(
-                                colors: [palette.keyChosenTop, palette.keyChosenBottom],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(chosenLabel)
+                    .font(AppTypography.reply(style: replyFontStyle, size: textSize))
+                    .foregroundStyle(palette.keyChosenText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                HStack(spacing: 4) {
+                    if let sentAt {
+                        Text(sentAt, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
+                    }
+                    Text("✓✓")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(-2.5)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(palette.keyChosenText.opacity(0.68))
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 14)
+            .padding(.top, 9)
+            .padding(.bottom, 7)
+            .background(
+                shape
+                    .fill(
+                        LinearGradient(
+                            colors: [palette.keyChosenTop, palette.keyChosenBottom],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
-                        .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1.5)
-                )
-                .accessibilityAddTraits(.isSelected)
+                    )
+                    .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1.5)
+            )
+            .accessibilityAddTraits(.isSelected)
         }
     }
 }

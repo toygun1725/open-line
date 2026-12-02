@@ -52,8 +52,8 @@ final class HapticEngine {
     func triggerIncomingMessage(theme: StoryThemeID = .warmRose) {
         guard !isMuted else { return }
         #if canImport(CoreHaptics)
-        let intensity: Float = theme == .warmRose ? 0.50 : 0.62
-        let sharpness: Float = theme == .warmRose ? 0.25 : 0.75
+        let intensity: Float = theme.isWarmTone ? 0.50 : 0.62
+        let sharpness: Float = theme.isWarmTone ? 0.25 : 0.75
         if playPattern([
             CHHapticEvent(
                 eventType: .hapticTransient,

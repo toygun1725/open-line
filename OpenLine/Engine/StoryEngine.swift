@@ -19,6 +19,7 @@ final class StoryEngine {
     private let store: SaveStore
     private let activities: LiveActivityManager?
     @ObservationIgnored var onScheduleChange: (() -> Void)?
+    @ObservationIgnored var onDiscoveryCheck: (() -> Void)?
     private let ticking: Bool
     private var revealTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
@@ -36,6 +37,9 @@ final class StoryEngine {
     var isAllAccessUnlocked: Bool { profile.isAllAccessUnlocked }
     var didReduceActiveWaitByAd: Bool { activeDelayEvent?.adReducedWait == true }
     var hasStarted: Bool { !timeline.isEmpty }
+    var hasPlayerReplied: Bool {
+        timeline.contains { $0.chosenOptionIndex != nil }
+    }
     var visibleEnding: ScheduledEvent? {
         guard let last = timeline.last, last.fireDate <= currentTime, case .ending = last.kind else { return nil }
         return last
@@ -344,8 +348,15 @@ final class StoryEngine {
         if notify && revealed.count > previousCount {
             triggerFeedback(for: revealed[previousCount...])
         }
+        let hasDelay = revealed.contains {
+            if case .delayStart = $0.kind { return true }
+            return false
+        }
         if let end = visibleEnding, case .ending(let id, _, _) = end.kind,
            unlockedEndings.insert(id).inserted { persist() }
+        if hasDelay || visibleEnding != nil {
+            onDiscoveryCheck?()
+        }
         if isAllAccessUnlocked { clearGate(at: now) }
         syncActivity()
         scheduleNextRevealTick()

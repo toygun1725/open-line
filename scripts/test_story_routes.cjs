@@ -10,6 +10,7 @@ const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 const catalog = json(path.join(root, "catalog.json"));
 const stories = {};
 for (const entry of catalog.stories) {
+  if (entry.comingSoon) continue;
   const dir = path.join(root, entry.folder);
   const nodes = [1, 2, 3].flatMap((act) => json(path.join(dir, "act" + act + ".json")).nodes);
   stories[entry.id] = {
@@ -21,6 +22,7 @@ const engine = vm.createContext({ BUNDLE: { catalog, stories }, state: { paid: f
 vm.runInContext(readFileSync(path.join(__dirname, "preview_story.js"), "utf8"), engine);
 
 for (const entry of catalog.stories) {
+  if (entry.comingSoon) continue;
   test(entry.id + " reaches every ending with real waits", () => {
     const endings = new Set();
     const pubExits = new Set();

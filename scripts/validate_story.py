@@ -137,6 +137,35 @@ def validate_story_entry(entry: dict) -> tuple[list[str], str]:
         return [f"catalog[{sid}]: missing folder"], ""
 
     check_legacy_names(entry, f"catalog[{sid}]", errors)
+    is_coming_soon = entry.get("comingSoon") is True
+
+    if not isinstance(entry.get("isFree"), bool):
+        errors.append(f"catalog[{sid}].isFree: expected bool")
+    if entry.get("theme") not in ("ice_blue", "warm_rose", "gilded_burgundy", "hospital_teal", "terminal_emerald"):
+        errors.append(f"catalog[{sid}].theme: unsupported theme '{entry.get('theme')}'")
+    for field in ("title", "subtitle", "badge", "senderName", "waitingHeadline", "metricLabel", "invitation", "synopsis"):
+        check_localized(entry.get(field), f"catalog[{sid}].{field}", {}, errors)
+    stages_meta = entry.get("stageLabels", [])
+    if len(stages_meta) != 4:
+        errors.append(f"catalog[{sid}].stageLabels: must have 4 localized entries")
+    else:
+        for sidx, st in enumerate(stages_meta):
+            check_localized(st, f"catalog[{sid}].stageLabels[{sidx}]", {}, errors)
+
+    declared_endings = entry.get("endings", {})
+    if not isinstance(declared_endings, dict) or not declared_endings:
+        errors.append(f"catalog[{sid}].endings: must declare at least 1 ending")
+    else:
+        for eid, meta in declared_endings.items():
+            if not isinstance(meta, dict):
+                errors.append(f"catalog[{sid}].endings[{eid}]: expected object")
+                continue
+            check_localized(meta.get("badge"), f"catalog[{sid}].endings[{eid}].badge", {}, errors)
+
+    if is_coming_soon:
+        summary = f"  - {sid} [COMING SOON · {entry.get('theme')}]: synopsis & metadata validated"
+        return errors, summary
+
     story_path = STORY_DIR / folder
     manifest_path = story_path / "manifest.json"
     if not manifest_path.exists():
@@ -148,30 +177,8 @@ def validate_story_entry(entry: dict) -> tuple[list[str], str]:
     start_id = manifest.get("startNodeId")
     checkpoints = manifest.get("checkpoints", [])
 
-    if not isinstance(entry.get("isFree"), bool):
-        errors.append(f"catalog[{sid}].isFree: expected bool")
-    if entry.get("theme") not in ("ice_blue", "warm_rose"):
-        errors.append(f"catalog[{sid}].theme: unsupported theme '{entry.get('theme')}'")
-    for field in ("title", "subtitle", "badge", "senderName", "waitingHeadline", "metricLabel", "invitation", "synopsis"):
-        check_localized(entry.get(field), f"catalog[{sid}].{field}", {}, errors)
-    stages_meta = entry.get("stageLabels", [])
-    if len(stages_meta) != 4:
-        errors.append(f"catalog[{sid}].stageLabels: must have 4 localized entries")
-    else:
-        for sidx, st in enumerate(stages_meta):
-            check_localized(st, f"catalog[{sid}].stageLabels[{sidx}]", {}, errors)
     if entry.get("metricVar") not in variables:
         errors.append(f"catalog[{sid}].metricVar '{entry.get('metricVar')}' missing from manifest.variables")
-
-    declared_endings = entry.get("endings", {})
-    if not isinstance(declared_endings, dict) or not declared_endings:
-        errors.append(f"catalog[{sid}].endings: must declare at least 1 ending")
-    else:
-        for eid, meta in declared_endings.items():
-            if not isinstance(meta, dict):
-                errors.append(f"catalog[{sid}].endings[{eid}]: expected object")
-                continue
-            check_localized(meta.get("badge"), f"catalog[{sid}].endings[{eid}].badge", {}, errors)
 
     allowed_ending_ids = set(declared_endings.keys()) if isinstance(declared_endings, dict) else set()
 

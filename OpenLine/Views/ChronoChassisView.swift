@@ -4,6 +4,8 @@ struct ChronoChassisView: View {
     @Bindable var engine: StoryEngine
     var canRead = true
     var isNight = false
+    var hasNewLineBadge = false
+    var onTapInfo: () -> Void = {}
     let onHome: () -> Void
     let onSettings: () -> Void
 
@@ -46,6 +48,8 @@ struct ChronoChassisView: View {
             ReceiverTimelineView(
                 engine: engine,
                 canRead: canRead,
+                hasNewLineBadge: hasNewLineBadge,
+                onTapInfo: onTapInfo,
                 onHome: onHome,
                 onSettings: onSettings,
                 paletteOverride: palette

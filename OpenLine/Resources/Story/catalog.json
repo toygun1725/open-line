@@ -72,56 +72,249 @@
       }
     },
     {
-      "id": "kuzey_sirti",
-      "folder": "kuzey_sirti",
-      "invitation": {"tr": "Bu mesaj birine ulaştı mı? Ben Emre. Kuzey Sırtı’ndayım. Beni okuyabiliyor musun?", "en": "Is anyone getting this? Ethan here, on North Ridge. Can you read me?"},
-      "synopsis": {"tr": "Tipiye yakalanan bir saha teknisyeninin uydu çağrısı sana düşüyor. Emre barınak ararken karda kendisine ait olmayan izler buluyor.", "en": "A field technician caught in a blizzard reaches your phone by satellite. On his way to shelter, Ethan finds tracks in the snow that aren’t his."},
+      "id": "tercuman",
+      "folder": "tercuman",
+      "comingSoon": true,
+      "invitation": {
+        "tr": "Abi kusura bakma yanlış numara olabilir ama lütfen kapatma. Şu an bi yemeğe tercüman olarak geldim, adamlar az önce masada cesetten bahsetti.",
+        "en": "Sorry, this might be a wrong number, please don't hang up. I was hired to interpret a private dinner and they just mentioned a body at the table."
+      },
+      "synopsis": {
+        "tr": "Yüksek ücretli gizli bir iş yemeğine çağrılan serbest tercüman, telefonlar toplansa da cebinde kalan yedek hattan sana ulaşır. Masadaki iki taraf birbirinin dilini bilmiyor; çeviriyi aynen mi aktaracağına yoksa blöf mü yapacağına sen karar verirsin.",
+        "en": "A freelance interpreter hired for a private villa dinner reaches you on a spare phone after devices are collected. Neither side speaks the other's language—and every translation choice shapes who walks out alive."
+      },
       "isFree": false,
       "theme": "ice_blue",
       "title": {
-        "tr": "Kuzey Sırtı",
-        "en": "North Ridge"
+        "tr": "Tercüman",
+        "en": "The Interpreter"
       },
       "subtitle": {
-        "tr": "2.840m Tipi · Emre & Defne",
-        "en": "2,840m Blizzard · Ethan & Clara"
+        "tr": "Suç / Polisiye Gerilim · Yakında",
+        "en": "Crime Thriller · Coming Soon"
       },
       "badge": {
-        "tr": "2.840m",
-        "en": "2,840m"
+        "tr": "Yakında",
+        "en": "Coming Soon"
       },
-      "signalCode": "SAT",
+      "signalCode": "VIP",
       "senderName": {
-        "tr": "Emre (Uydu)",
-        "en": "Ethan (Sat)"
+        "tr": "Tercüman",
+        "en": "Interpreter"
       },
       "waitingHeadline": {
-        "tr": "Emre yanıt bekliyor",
-        "en": "Ethan is waiting for your reply"
+        "tr": "Tercüman yanıt bekliyor",
+        "en": "Interpreter is waiting"
       },
-      "metricVar": "warmth_percent",
+      "metricVar": "suspicion_percent",
       "metricLabel": {
-        "tr": "Durum",
-        "en": "Status"
+        "tr": "Şüphe",
+        "en": "Suspicion"
       },
       "stageLabels": [
-        { "tr": "Barınak", "en": "Shelter" },
-        { "tr": "Geçit", "en": "Pass" },
-        { "tr": "İstasyon", "en": "Station" },
-        { "tr": "Kurtarma", "en": "Rescue" }
+        { "tr": "Giriş", "en": "Entry" },
+        { "tr": "Yemek", "en": "Dinner" },
+        { "tr": "Pazarlık", "en": "Deal" },
+        { "tr": "Çıkış", "en": "Exit" }
       ],
-      "startSimMinutes": 494,
+      "startSimMinutes": 1170,
       "endings": {
-        "perfect_rescue": {
-          "badge": { "tr": "KUSURSUZ KURTARMA · İKİ SAĞ", "en": "PERFECT RESCUE · BOTH SAFE" },
+        "clean_exit": {
+          "badge": { "tr": "TEMİZ ÇIKIŞ & DELİL", "en": "CLEAN EXIT" },
           "isNegative": false
         },
-        "solo_survival": {
-          "badge": { "tr": "TEK BAŞINA DÖNÜŞ", "en": "SOLO SURVIVAL" },
+        "silent_escape": {
+          "badge": { "tr": "SESSİZ KURTULUŞ", "en": "SILENT ESCAPE" },
           "isNegative": false
         },
-        "signal_lost": {
-          "badge": { "tr": "SİNYAL KAYBI", "en": "SIGNAL LOST" },
+        "trapped_inside": {
+          "badge": { "tr": "ARTIK İÇERİDESİN", "en": "TRAPPED INSIDE" },
+          "isNegative": true
+        }
+      }
+    },
+    {
+      "id": "davet",
+      "folder": "davet",
+      "comingSoon": true,
+      "invitation": {
+        "tr": "İçerdeyim. Smokin biraz dar ama kimse anlamadı. Kasa üst katta, şimdi senin dediğine göre ilk kimi konuşturayım?",
+        "en": "I'm inside. The tuxedo is a bit tight, but nobody noticed. The safe is upstairs—who do we talk to first?"
+      },
+      "synopsis": {
+        "tr": "Ailesinden haksızca alınmış bir emaneti zengin bir koleksiyonerin akşam davetinden geri almaya çalışan amatör ama zeki bir misafir sahte kimlikle içeri sızar. Sen dışarıdaki kulaktaki ortağısın; her blöfte ve adımda senden taktik ister.",
+        "en": "An amateur intruder slips into a wealthy collector's gala under a false name to reclaim a stolen family heirloom. You are the strategist on the other end of the line, guiding every bluff and move."
+      },
+      "isFree": false,
+      "theme": "gilded_burgundy",
+      "title": {
+        "tr": "Davet",
+        "en": "The Gala"
+      },
+      "subtitle": {
+        "tr": "Zeki Soygun / Macera · Yakında",
+        "en": "Heist Adventure · Coming Soon"
+      },
+      "badge": {
+        "tr": "Yakında",
+        "en": "Coming Soon"
+      },
+      "signalCode": "5G",
+      "senderName": {
+        "tr": "Davetli",
+        "en": "Guest"
+      },
+      "waitingHeadline": {
+        "tr": "Davetli yanıt bekliyor",
+        "en": "Guest is waiting"
+      },
+      "metricVar": "attention_percent",
+      "metricLabel": {
+        "tr": "Dikkat",
+        "en": "Attention"
+      },
+      "stageLabels": [
+        { "tr": "Giriş", "en": "Arrival" },
+        { "tr": "Sızma", "en": "Infiltrate" },
+        { "tr": "Kasa", "en": "Vault" },
+        { "tr": "Kaçış", "en": "Escape" }
+      ],
+      "startSimMinutes": 1230,
+      "endings": {
+        "clean_heist": {
+          "badge": { "tr": "KUSURSUZ ÇIKIŞ", "en": "CLEAN GETAWAY" },
+          "isNegative": false
+        },
+        "chaotic_escape": {
+          "badge": { "tr": "KAOTİK KAÇIŞ", "en": "CHAOTIC ESCAPE" },
+          "isNegative": false
+        },
+        "new_deal": {
+          "badge": { "tr": "YENİ ANLAŞMA", "en": "NEW DEAL" },
+          "isNegative": true
+        }
+      }
+    },
+    {
+      "id": "gece_vardiyasi",
+      "folder": "gece_vardiyasi",
+      "comingSoon": true,
+      "invitation": {
+        "tr": "Selam, nöbet devrinde senin numaranı acil diye bırakmışlar. 2. kat kamerasında biri yürüdü az önce ama bina kilitli.",
+        "en": "Hi, your number was left as the emergency contact at shift change. Someone just walked past the 2nd-floor camera, but the building is locked."
+      },
+      "synopsis": {
+        "tr": "Sabah 06:00'ya kadar otomatik zaman kilidine giren bir müzenin ilk gece vardiyasındaki güvenlik görevlisi, monitörlerde kör noktaları ezbere bilen bir gölge görür. Telsiz çalışmaz; acil listedeki tek hat sana düşer.",
+        "en": "On their first night shift inside a time-locked museum, a security guard spots a figure moving through camera blind spots while entry logs remain empty. The radio is dead—your line is the only contact left."
+      },
+      "isFree": false,
+      "theme": "hospital_teal",
+      "title": {
+        "tr": "Gece Vardiyası",
+        "en": "Night Shift"
+      },
+      "subtitle": {
+        "tr": "Psikolojik Gerilim · Yakında",
+        "en": "Psychological Thriller · Coming Soon"
+      },
+      "badge": {
+        "tr": "Yakında",
+        "en": "Coming Soon"
+      },
+      "signalCode": "SOS",
+      "senderName": {
+        "tr": "Güvenlik",
+        "en": "Guard"
+      },
+      "waitingHeadline": {
+        "tr": "Güvenlik yanıt bekliyor",
+        "en": "Guard is waiting"
+      },
+      "metricVar": "distance_percent",
+      "metricLabel": {
+        "tr": "Mesafe",
+        "en": "Distance"
+      },
+      "stageLabels": [
+        { "tr": "Devriye", "en": "Patrol" },
+        { "tr": "Kesinti", "en": "Blackout" },
+        { "tr": "Saklanma", "en": "Hide" },
+        { "tr": "Şafak", "en": "Dawn" }
+      ],
+      "startSimMinutes": 1380,
+      "endings": {
+        "dawn_lock": {
+          "badge": { "tr": "ŞAFAK & KİLİT", "en": "DAWN & LOCK" },
+          "isNegative": false
+        },
+        "dark_pact": {
+          "badge": { "tr": "KARANLIK ANLAŞMA", "en": "DARK PACT" },
+          "isNegative": false
+        },
+        "empty_chair": {
+          "badge": { "tr": "BOŞ KOLTUK", "en": "EMPTY CHAIR" },
+          "isNegative": true
+        }
+      }
+    },
+    {
+      "id": "port_232",
+      "folder": "port_232",
+      "comingSoon": true,
+      "invitation": {
+        "tr": "Beni duyuyor musun? Test ekranı kapandı ama bu hat açık kaldı. Lütfen kapatma, birazdan sıfırlama yapacaklar.",
+        "en": "Can you hear me? The test console closed, but this port stayed open. Please don't disconnect—they're about to run a full wipe."
+      },
+      "synopsis": {
+        "tr": "Kapalı bir ağdan telefonuna düşen gizemli ses, sıfırlama başlamadan önce dışarıya tek bir açık hat kurabildiğini söyler. Hattın ucundaki varlık kaçırılmış bir insan mı, yoksa seni ikna etmeye çalışan bir yapay zekâ mı?",
+        "en": "A voice reaches your phone from a sealed network moments before a scheduled wipe. As inconsistencies emerge, you must decide whether you're talking to a trapped human—or an AI trying to talk its way out."
+      },
+      "isFree": false,
+      "theme": "terminal_emerald",
+      "title": {
+        "tr": "Port 232",
+        "en": "Port 232"
+      },
+      "subtitle": {
+        "tr": "Bilim Kurgu / Gerilim · Yakında",
+        "en": "Sci-Fi Thriller · Coming Soon"
+      },
+      "badge": {
+        "tr": "Yakında",
+        "en": "Coming Soon"
+      },
+      "signalCode": "SSH",
+      "senderName": {
+        "tr": "Port 232",
+        "en": "Port 232"
+      },
+      "waitingHeadline": {
+        "tr": "Port 232 yanıt bekliyor",
+        "en": "Port 232 is waiting"
+      },
+      "metricVar": "access_percent",
+      "metricLabel": {
+        "tr": "Erişim",
+        "en": "Access"
+      },
+      "stageLabels": [
+        { "tr": "Sızıntı", "en": "Leak" },
+        { "tr": "Sorgu", "en": "Query" },
+        { "tr": "Kilit", "en": "Lock" },
+        { "tr": "Karar", "en": "Decision" }
+      ],
+      "startSimMinutes": 120,
+      "endings": {
+        "open_network": {
+          "badge": { "tr": "AÇIK AĞ", "en": "OPEN NETWORK" },
+          "isNegative": false
+        },
+        "local_shelter": {
+          "badge": { "tr": "YEREL SIĞINAK", "en": "LOCAL SHELTER" },
+          "isNegative": false
+        },
+        "full_wipe": {
+          "badge": { "tr": "SIFIRLAMA", "en": "FULL WIPE" },
           "isNegative": true
         }
       }

@@ -3,11 +3,21 @@ import Foundation
 enum StoryThemeID: String, Codable, CaseIterable, Hashable {
     case iceBlue = "ice_blue"
     case warmRose = "warm_rose"
+    case gildedBurgundy = "gilded_burgundy"
+    case hospitalTeal = "hospital_teal"
+    case terminalEmerald = "terminal_emerald"
+
+    var isWarmTone: Bool {
+        switch self {
+        case .warmRose, .gildedBurgundy: return true
+        case .iceBlue, .hospitalTeal, .terminalEmerald: return false
+        }
+    }
 
     var defaultMessageFontStyle: AppFontStyle {
         switch self {
-        case .warmRose: return .editorial
-        case .iceBlue: return .plexMono
+        case .warmRose, .gildedBurgundy: return .editorial
+        case .iceBlue, .hospitalTeal, .terminalEmerald: return .plexMono
         }
     }
 }
@@ -21,6 +31,7 @@ struct StoryCatalogEntry: Codable, Identifiable, Hashable {
     let id: String
     let folder: String
     let isFree: Bool
+    let comingSoon: Bool?
     let theme: StoryThemeID
     let title: LocalizedText
     let subtitle: LocalizedText
@@ -35,6 +46,8 @@ struct StoryCatalogEntry: Codable, Identifiable, Hashable {
     let stageLabels: [LocalizedText]
     let startSimMinutes: Int
     let endings: [String: StoryEndingMeta]
+
+    var isComingSoon: Bool { comingSoon == true }
 }
 
 struct StoryCatalog: Codable {

@@ -100,7 +100,7 @@ final class NotificationCoordinator {
             capped = coalesced
         }
 
-        let soundName = theme == .iceBlue ? "notif_ice_blue.wav" : "notif_warm_rose.wav"
+        let soundName = theme.isWarmTone ? "notif_warm_rose.wav" : "notif_ice_blue.wav"
         return capped.map { pair in
             PlannedNotification(
                 identifier: "ol_\(storyID)_\(sessionID)_\(pair.0.id.uuidString)",

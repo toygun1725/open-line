@@ -173,6 +173,204 @@ struct StoryPalette {
         usesEditorialSystemRow: false
     )
 
+    static let gildedBurgundy = StoryPalette(
+        chassisTop: Color(red: 0.988, green: 0.965, blue: 0.937),      // #FCF6EF
+        chassisMid: Color(red: 0.957, green: 0.918, blue: 0.875),      // #F4EADF
+        chassisBottom: Color(red: 0.922, green: 0.867, blue: 0.808),   // #EBDDCE
+        windowTop: Color(red: 0.278, green: 0.133, blue: 0.169),       // #47222B
+        windowBottom: Color(red: 0.196, green: 0.086, blue: 0.118),    // #32161E
+        windowBorder: Color.white.opacity(0.24),
+        windowSignal: Color(red: 0.925, green: 0.788, blue: 0.569),    // #ECC991 (champagne gold)
+        wellBg: Color(red: 0.949, green: 0.910, blue: 0.871),          // #F2E8DE
+        plateTop: Color(red: 1.000, green: 0.988, blue: 0.973),
+        plateBottom: Color(red: 0.984, green: 0.957, blue: 0.925),
+        plateBorder: Color(red: 0.875, green: 0.784, blue: 0.690),
+        inkPrimary: Color(red: 0.165, green: 0.075, blue: 0.094),
+        inkHistory: Color(red: 0.286, green: 0.165, blue: 0.184),
+        inkTelemetry: Color(red: 0.451, green: 0.329, blue: 0.286),
+        ruleHairline: Color(red: 0.863, green: 0.773, blue: 0.690),
+        accent: Color(red: 0.620, green: 0.169, blue: 0.239),          // #9E2B3D
+        keyWhiteTop: Color.white,
+        keyWhiteBottom: Color(red: 0.984, green: 0.953, blue: 0.914),
+        keyWhiteBorder: Color(red: 0.843, green: 0.729, blue: 0.608),
+        keyChosenTop: Color(red: 0.678, green: 0.204, blue: 0.278),    // #AD3447
+        keyChosenBottom: Color(red: 0.459, green: 0.114, blue: 0.173), // #751D2C
+        keyChosenBorder: Color(red: 0.369, green: 0.082, blue: 0.129),
+        keyChosenSkirt: Color(red: 0.278, green: 0.059, blue: 0.094),
+        keyChosenText: Color(red: 1.000, green: 0.980, blue: 0.949),
+        keyStoneText: Color(red: 0.451, green: 0.329, blue: 0.286),
+        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165),
+        allowsIntegrityErosion: false,
+        bubbleOuterRadius: 18,
+        bubbleInnerRadius: 6,
+        usesEditorialSystemRow: true
+    )
+
+    static let gildedBurgundyNight = StoryPalette(
+        chassisTop: Color(red: 0.114, green: 0.059, blue: 0.071),
+        chassisMid: Color(red: 0.086, green: 0.043, blue: 0.055),
+        chassisBottom: Color(red: 0.067, green: 0.031, blue: 0.043),
+        windowTop: Color(red: 0.235, green: 0.110, blue: 0.141),
+        windowBottom: Color(red: 0.165, green: 0.075, blue: 0.098),
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.941, green: 0.808, blue: 0.588),    // #F0CE96
+        wellBg: Color(red: 0.086, green: 0.043, blue: 0.055),
+        plateTop: Color(red: 0.235, green: 0.137, blue: 0.157),
+        plateBottom: Color(red: 0.192, green: 0.106, blue: 0.125),
+        plateBorder: Color(red: 0.941, green: 0.808, blue: 0.588).opacity(0.28),
+        inkPrimary: Color(red: 0.988, green: 0.957, blue: 0.922),
+        inkHistory: Color(red: 0.894, green: 0.835, blue: 0.788),
+        inkTelemetry: Color(red: 0.780, green: 0.686, blue: 0.616),
+        ruleHairline: Color(red: 0.941, green: 0.808, blue: 0.588).opacity(0.22),
+        accent: Color(red: 0.824, green: 0.584, blue: 0.302),          // #D2954D
+        keyWhiteTop: Color(red: 0.267, green: 0.153, blue: 0.176),
+        keyWhiteBottom: Color(red: 0.216, green: 0.122, blue: 0.141),
+        keyWhiteBorder: Color(red: 0.824, green: 0.584, blue: 0.302),
+        keyChosenTop: Color(red: 0.667, green: 0.188, blue: 0.267),
+        keyChosenBottom: Color(red: 0.459, green: 0.110, blue: 0.169),
+        keyChosenBorder: Color(red: 0.824, green: 0.584, blue: 0.302),
+        keyChosenSkirt: Color(red: 0.278, green: 0.059, blue: 0.094),
+        keyChosenText: Color(red: 1.000, green: 0.976, blue: 0.945),
+        keyStoneText: Color(red: 0.780, green: 0.686, blue: 0.616),
+        criticalCrimson: Color(red: 0.851, green: 0.325, blue: 0.310),
+        allowsIntegrityErosion: false,
+        bubbleOuterRadius: 18,
+        bubbleInnerRadius: 6,
+        usesEditorialSystemRow: true
+    )
+
+    static let hospitalTeal = StoryPalette(
+        chassisTop: Color(red: 0.925, green: 0.969, blue: 0.965),
+        chassisMid: Color(red: 0.867, green: 0.933, blue: 0.929),
+        chassisBottom: Color(red: 0.808, green: 0.894, blue: 0.886),
+        windowTop: Color(red: 0.094, green: 0.239, blue: 0.255),       // #183D41
+        windowBottom: Color(red: 0.059, green: 0.173, blue: 0.188),    // #0F2C30
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.494, green: 0.875, blue: 0.824),    // #7EDFD2
+        wellBg: Color(red: 0.867, green: 0.925, blue: 0.922),
+        plateTop: Color(red: 0.976, green: 0.996, blue: 0.992),
+        plateBottom: Color(red: 0.933, green: 0.976, blue: 0.973),
+        plateBorder: Color(red: 0.714, green: 0.847, blue: 0.835),
+        inkPrimary: Color(red: 0.051, green: 0.145, blue: 0.157),
+        inkHistory: Color(red: 0.129, green: 0.251, blue: 0.263),
+        inkTelemetry: Color(red: 0.220, green: 0.369, blue: 0.380),
+        ruleHairline: Color(red: 0.690, green: 0.824, blue: 0.812),
+        accent: Color(red: 0.075, green: 0.459, blue: 0.451),          // #137573
+        keyWhiteTop: Color.white,
+        keyWhiteBottom: Color(red: 0.902, green: 0.965, blue: 0.961),
+        keyWhiteBorder: Color(red: 0.596, green: 0.788, blue: 0.776),
+        keyChosenTop: Color(red: 0.106, green: 0.514, blue: 0.502),    // #1B8380
+        keyChosenBottom: Color(red: 0.063, green: 0.341, blue: 0.345), // #105758
+        keyChosenBorder: Color(red: 0.043, green: 0.247, blue: 0.251),
+        keyChosenSkirt: Color(red: 0.031, green: 0.176, blue: 0.180),
+        keyChosenText: Color(red: 0.957, green: 0.996, blue: 0.992),
+        keyStoneText: Color(red: 0.220, green: 0.369, blue: 0.380),
+        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165),
+        allowsIntegrityErosion: true,
+        bubbleOuterRadius: 14,
+        bubbleInnerRadius: 5,
+        usesEditorialSystemRow: false
+    )
+
+    static let hospitalTealNight = StoryPalette(
+        chassisTop: Color(red: 0.047, green: 0.106, blue: 0.114),
+        chassisMid: Color(red: 0.035, green: 0.082, blue: 0.090),
+        chassisBottom: Color(red: 0.024, green: 0.063, blue: 0.071),
+        windowTop: Color(red: 0.082, green: 0.212, blue: 0.227),
+        windowBottom: Color(red: 0.055, green: 0.153, blue: 0.169),
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.510, green: 0.890, blue: 0.835),
+        wellBg: Color(red: 0.035, green: 0.082, blue: 0.090),
+        plateTop: Color(red: 0.106, green: 0.235, blue: 0.247),
+        plateBottom: Color(red: 0.086, green: 0.196, blue: 0.208),
+        plateBorder: Color(red: 0.510, green: 0.890, blue: 0.835).opacity(0.28),
+        inkPrimary: Color(red: 0.933, green: 0.988, blue: 0.984),
+        inkHistory: Color(red: 0.788, green: 0.894, blue: 0.886),
+        inkTelemetry: Color(red: 0.553, green: 0.729, blue: 0.722),
+        ruleHairline: Color(red: 0.510, green: 0.890, blue: 0.835).opacity(0.20),
+        accent: Color(red: 0.176, green: 0.678, blue: 0.643),
+        keyWhiteTop: Color(red: 0.122, green: 0.263, blue: 0.275),
+        keyWhiteBottom: Color(red: 0.094, green: 0.216, blue: 0.227),
+        keyWhiteBorder: Color(red: 0.176, green: 0.678, blue: 0.643),
+        keyChosenTop: Color(red: 0.114, green: 0.518, blue: 0.494),
+        keyChosenBottom: Color(red: 0.071, green: 0.349, blue: 0.341),
+        keyChosenBorder: Color(red: 0.231, green: 0.710, blue: 0.675),
+        keyChosenSkirt: Color(red: 0.039, green: 0.184, blue: 0.184),
+        keyChosenText: Color(red: 0.953, green: 0.996, blue: 0.992),
+        keyStoneText: Color(red: 0.553, green: 0.729, blue: 0.722),
+        criticalCrimson: Color(red: 0.851, green: 0.325, blue: 0.310),
+        allowsIntegrityErosion: true,
+        bubbleOuterRadius: 14,
+        bubbleInnerRadius: 5,
+        usesEditorialSystemRow: false
+    )
+
+    static let terminalEmerald = StoryPalette(
+        chassisTop: Color(red: 0.929, green: 0.969, blue: 0.941),
+        chassisMid: Color(red: 0.875, green: 0.933, blue: 0.894),
+        chassisBottom: Color(red: 0.816, green: 0.894, blue: 0.843),
+        windowTop: Color(red: 0.086, green: 0.188, blue: 0.141),       // #163024
+        windowBottom: Color(red: 0.055, green: 0.133, blue: 0.098),    // #0E2219
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.431, green: 0.906, blue: 0.647),    // #6EE7A5
+        wellBg: Color(red: 0.875, green: 0.925, blue: 0.894),
+        plateTop: Color(red: 0.976, green: 0.996, blue: 0.984),
+        plateBottom: Color(red: 0.937, green: 0.976, blue: 0.949),
+        plateBorder: Color(red: 0.714, green: 0.835, blue: 0.757),
+        inkPrimary: Color(red: 0.055, green: 0.133, blue: 0.094),
+        inkHistory: Color(red: 0.129, green: 0.235, blue: 0.180),
+        inkTelemetry: Color(red: 0.220, green: 0.349, blue: 0.278),
+        ruleHairline: Color(red: 0.690, green: 0.816, blue: 0.737),
+        accent: Color(red: 0.078, green: 0.467, blue: 0.298),          // #14774C
+        keyWhiteTop: Color.white,
+        keyWhiteBottom: Color(red: 0.906, green: 0.965, blue: 0.929),
+        keyWhiteBorder: Color(red: 0.600, green: 0.784, blue: 0.671),
+        keyChosenTop: Color(red: 0.102, green: 0.514, blue: 0.337),    // #1A8356
+        keyChosenBottom: Color(red: 0.063, green: 0.341, blue: 0.220), // #105738
+        keyChosenBorder: Color(red: 0.043, green: 0.247, blue: 0.161),
+        keyChosenSkirt: Color(red: 0.031, green: 0.176, blue: 0.114),
+        keyChosenText: Color(red: 0.957, green: 0.996, blue: 0.973),
+        keyStoneText: Color(red: 0.220, green: 0.349, blue: 0.278),
+        criticalCrimson: Color(red: 0.722, green: 0.180, blue: 0.165),
+        allowsIntegrityErosion: true,
+        bubbleOuterRadius: 12,
+        bubbleInnerRadius: 4,
+        usesEditorialSystemRow: false
+    )
+
+    static let terminalEmeraldNight = StoryPalette(
+        chassisTop: Color(red: 0.047, green: 0.094, blue: 0.075),
+        chassisMid: Color(red: 0.035, green: 0.075, blue: 0.059),
+        chassisBottom: Color(red: 0.024, green: 0.055, blue: 0.043),
+        windowTop: Color(red: 0.078, green: 0.173, blue: 0.129),
+        windowBottom: Color(red: 0.051, green: 0.122, blue: 0.090),
+        windowBorder: Color.white.opacity(0.22),
+        windowSignal: Color(red: 0.431, green: 0.906, blue: 0.647),
+        wellBg: Color(red: 0.035, green: 0.075, blue: 0.059),
+        plateTop: Color(red: 0.098, green: 0.200, blue: 0.153),
+        plateBottom: Color(red: 0.078, green: 0.165, blue: 0.125),
+        plateBorder: Color(red: 0.431, green: 0.906, blue: 0.647).opacity(0.28),
+        inkPrimary: Color(red: 0.933, green: 0.988, blue: 0.957),
+        inkHistory: Color(red: 0.784, green: 0.894, blue: 0.831),
+        inkTelemetry: Color(red: 0.545, green: 0.718, blue: 0.624),
+        ruleHairline: Color(red: 0.431, green: 0.906, blue: 0.647).opacity(0.20),
+        accent: Color(red: 0.180, green: 0.710, blue: 0.467),
+        keyWhiteTop: Color(red: 0.114, green: 0.224, blue: 0.173),
+        keyWhiteBottom: Color(red: 0.086, green: 0.184, blue: 0.141),
+        keyWhiteBorder: Color(red: 0.180, green: 0.710, blue: 0.467),
+        keyChosenTop: Color(red: 0.114, green: 0.529, blue: 0.345),
+        keyChosenBottom: Color(red: 0.071, green: 0.357, blue: 0.227),
+        keyChosenBorder: Color(red: 0.231, green: 0.745, blue: 0.506),
+        keyChosenSkirt: Color(red: 0.039, green: 0.188, blue: 0.118),
+        keyChosenText: Color(red: 0.953, green: 0.996, blue: 0.973),
+        keyStoneText: Color(red: 0.545, green: 0.718, blue: 0.624),
+        criticalCrimson: Color(red: 0.851, green: 0.325, blue: 0.310),
+        allowsIntegrityErosion: true,
+        bubbleOuterRadius: 12,
+        bubbleInnerRadius: 4,
+        usesEditorialSystemRow: false
+    )
+
     static func isNightTime(date: Date = Date(), calendar: Calendar = .autoupdatingCurrent) -> Bool {
         let hour = calendar.component(.hour, from: date)
         return hour >= 19 || hour < 7
@@ -184,6 +382,12 @@ struct StoryPalette {
         case (.iceBlue, true): return .iceBlueNight
         case (.warmRose, false): return .warmRose
         case (.warmRose, true): return .warmRoseNight
+        case (.gildedBurgundy, false): return .gildedBurgundy
+        case (.gildedBurgundy, true): return .gildedBurgundyNight
+        case (.hospitalTeal, false): return .hospitalTeal
+        case (.hospitalTeal, true): return .hospitalTealNight
+        case (.terminalEmerald, false): return .terminalEmerald
+        case (.terminalEmerald, true): return .terminalEmeraldNight
         }
     }
 
@@ -348,5 +552,51 @@ struct LiquidSecondaryButtonSurface: ViewModifier {
             )
             .shadow(color: .black.opacity(0.10), radius: 5, y: 2)
             .contentShape(shape)
+    }
+}
+
+struct LiquidCardSurface: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let palette: StoryPalette
+    var cornerRadius: CGFloat = 20
+    var accentOverride: Color? = nil
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let borderAccent = accentOverride ?? palette.accent
+        content
+            .background {
+                if reduceTransparency {
+                    shape.fill(
+                        LinearGradient(
+                            colors: [palette.plateTop, palette.plateBottom],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                } else {
+                    ZStack {
+                        shape.fill(.thinMaterial)
+                        shape.fill(
+                            LinearGradient(
+                                colors: [palette.plateTop.opacity(0.76), palette.plateBottom.opacity(0.64)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    }
+                }
+            }
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.42), borderAccent.opacity(0.36), .white.opacity(0.14)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.05
+                )
+            )
+            .shadow(color: .black.opacity(0.16), radius: 12, y: 5)
     }
 }

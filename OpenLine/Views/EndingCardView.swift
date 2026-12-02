@@ -23,7 +23,6 @@ struct EndingCardView: View {
         let accent = isNegative ? palette.criticalCrimson : palette.accent
         let discovered = unlockedEndings.union([currentEndingID])
         let sortedIDs = allEndings.keys.sorted()
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -78,10 +77,10 @@ struct EndingCardView: View {
                 Button(action: onOpenPaywall) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(tr ? "SIRADAKİ HAT · KUZEY SIRTI" : "NEXT LINE · NORTH RIDGE")
+                            Text(tr ? "TAM ERİŞİM · TÜM HATLAR" : "ALL-ACCESS · ALL LINES")
                                 .font(AppTypography.telemetry(size: 10.5).weight(.semibold))
                                 .foregroundStyle(Color(red: 0.608, green: 0.796, blue: 0.906))
-                            Text(tr ? "Kuzey Sırtı’nı ve Beklemesiz Tekrarı Aç" : "Unlock North Ridge & Instant Replays")
+                            Text(tr ? "Beklemesiz Tekrar ve Gelecek Tüm Hikâyeler" : "Instant Replays & All Upcoming Stories")
                                 .font(AppTypography.action(size: 13))
                                 .foregroundStyle(.white)
                         }
@@ -135,21 +134,8 @@ struct EndingCardView: View {
             }
             .buttonStyle(LiquidSpringButtonStyle())
         }
-        .padding(15)
-        .background(
-            shape
-                .fill(
-                    LinearGradient(
-                        colors: [palette.plateTop, palette.plateBottom],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .overlay(
-                    shape.strokeBorder(accent, lineWidth: 1.5)
-                )
-                .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
-        )
+        .padding(16)
+        .modifier(LiquidCardSurface(palette: palette, cornerRadius: 20, accentOverride: accent))
         .padding(.top, 8)
     }
 }

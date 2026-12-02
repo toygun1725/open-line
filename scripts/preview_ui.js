@@ -7,8 +7,28 @@ const isChatNight = (now = previewNow()) => {
   return h >= 19 || h < 7;
 };
 const TEXT_SIZE_MAP = { small: 14, normal: 16, large: 18, extraLarge: 20 };
-const blank = () => ({ lang: "tr", paid: false, muted: false, mutedStories: [], font: "auto", replyFont: "plusJakarta", textSize: "normal", wallpaper: "open_line", unlockedWallpapers: [], runs: {} });
+const blank = () => ({ lang: "tr", paid: false, muted: false, mutedStories: [], interestedStories: [], font: "auto", replyFont: "plusJakarta", textSize: "normal", wallpaper: "open_line", unlockedWallpapers: [], discoveredCount: 1, allStoriesRevealed: false, lastActiveId: null, runs: {} });
 const isWallpaperUnlocked = (id) => id === "open_line" || state.paid || (state.unlockedWallpapers || []).includes(id);
+function syncDiscoveryOn(targetState, now) {
+  let reachedDelays = 0;
+  let completedAny = Boolean(targetState.allStoriesRevealed) || Boolean(targetState.paid);
+  for (const s of entries) {
+    const run = targetState.runs?.[s.id];
+    if (!run || s.comingSoon) continue;
+    const evs = visible(run, now);
+    reachedDelays += evs.filter((e) => e.kind === "delay").length;
+    if ((run.endings?.length ?? 0) > 0 || Boolean(reachedEnd(run, now))) {
+      completedAny = true;
+    }
+  }
+  const nextCount = completedAny
+    ? entries.length
+    : Math.max(1, Math.min(entries.length, Math.max(Number(targetState.discoveredCount) || 1, 1 + reachedDelays)));
+  const changed = nextCount !== targetState.discoveredCount || completedAny !== Boolean(targetState.allStoriesRevealed);
+  targetState.discoveredCount = nextCount;
+  targetState.allStoriesRevealed = completedAny;
+  return changed;
+}
 function readSave() {
   try {
     const parsed = { ...blank(), ...JSON.parse(localStorage.getItem(key)) };
@@ -18,6 +38,7 @@ function readSave() {
         delete parsed.runs[id];
       }
     }
+    syncDiscoveryOn(parsed, Date.now());
     return parsed;
   } catch {
     return blank();
@@ -39,7 +60,63 @@ let state = reviewMode ? blank() : readSave(),
   hasRenderedOnce = false,
   skipNextTransition = false,
   swipedId = null,
-  resetConfirmId = null;
+  resetConfirmId = null,
+  comingSoonStoryId = null,
+  hasUnseenDiscoveryBadge = false,
+  discoveryBannerStoryId = null,
+  discoveryShowTimer = null,
+  discoveryHideTimer = null;
+function clearDiscoveryBanner() {
+  clearTimeout(discoveryShowTimer);
+  clearTimeout(discoveryHideTimer);
+  discoveryShowTimer = null;
+  discoveryHideTimer = null;
+  discoveryBannerStoryId = null;
+  const host = $("discoveryToast");
+  if (host) host.innerHTML = "";
+}
+function renderDiscoveryBanner() {
+  const host = $("discoveryToast");
+  if (!host) return;
+  if (!active || !discoveryBannerStoryId || reviewMode) {
+    host.innerHTML = "";
+    return;
+  }
+  const s = entry(discoveryBannerStoryId);
+  if (!s) {
+    host.innerHTML = "";
+    return;
+  }
+  const comingSoon = Boolean(s.comingSoon);
+  const name = comingSoon ? loc(s.title) : loc(s.senderName);
+  const kicker = comingSoon ? tr("Yeni hat · Yakında", "New line · Coming soon") : tr("Yeni mesajın var", "New message");
+  const text = comingSoon ? loc(s.synopsis) : loc(s.invitation);
+  host.innerHTML =
+    '<button type="button" class="discovery-banner' + (comingSoon ? " coming" : "") + '" data-theme="' + esc(s.theme) +
+    '" data-action="open-discovery-banner" data-id="' + esc(s.id) + '">' +
+    '<span class="discovery-banner-avatar" aria-hidden="true">' + esc(name[0]) + "</span>" +
+    '<span class="discovery-banner-body"><span class="discovery-banner-head"><span class="discovery-banner-name">' +
+    esc(name) + '</span><span class="discovery-banner-kicker">' + esc(kicker) +
+    '</span><span class="discovery-banner-now">' + esc(tr("şimdi", "now")) +
+    '</span></span><span class="discovery-banner-text">' + esc(text) + "</span></span></button>";
+}
+function scheduleDiscoveryBanner(storyId) {
+  clearDiscoveryBanner();
+  discoveryShowTimer = setTimeout(() => {
+    if (!active || reviewMode) return;
+    const s = entry(storyId);
+    if (!s) return;
+    discoveryBannerStoryId = storyId;
+    renderDiscoveryBanner();
+    playIncomingCue(s.theme, 0);
+    discoveryHideTimer = setTimeout(() => {
+      if (discoveryBannerStoryId === storyId) {
+        discoveryBannerStoryId = null;
+        renderDiscoveryBanner();
+      }
+    }, 5200);
+  }, 1600);
+}
 const tr = (a, b) => (state.lang === "tr" ? a : b);
 const loc = (o) => o?.[state.lang] || "";
 const esc = (x) =>
@@ -48,6 +125,7 @@ const esc = (x) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 const entry = (id) => entries.find((s) => s.id === id);
+const hasReplied = (run) => Boolean(run?.events?.some((e) => e.kind === "choice" && e.chosen != null));
 const visible = (run, now) => run?.events.filter((e) => e.at <= now) || [];
 const msg = (e) => loc(e.text).replace(/\{(\w+)\}/g, (_, k) => e.vars?.[k] ?? "");
 function save() {
@@ -70,9 +148,10 @@ let warmRoseBurstCount = 0;
 let lastWarmRoseAt = 0;
 function playIncomingCue(theme, glitchLevel = 0) {
   if (active && (state.mutedStories || []).includes(active)) return;
-  const pool = (theme === "ice_blue" ? SOUNDS.iceIn : SOUNDS.warmIn) || [];
+  const isWarm = theme === "warm_rose" || theme === "gilded_burgundy";
+  const pool = (!isWarm ? SOUNDS.iceIn : SOUNDS.warmIn) || [];
   let pick = CLICK;
-  if (theme !== "ice_blue" && pool.length >= 2) {
+  if (isWarm && pool.length >= 2) {
     const nowMs = Date.now();
     if (nowMs - lastWarmRoseAt > 6000) warmRoseBurstCount = 0;
     lastWarmRoseAt = nowMs;
@@ -111,11 +190,17 @@ function btn(action, label, cls = "action", extra = "") {
 }
 function openRun(id) {
   const s = entry(id);
+  if (s?.comingSoon) {
+    comingSoonStoryId = id;
+    modal = "coming-soon";
+    return;
+  }
   if (!s.isFree && !state.paid) {
     modal = "purchase";
     return;
   }
   state.runs[id] ??= newRun(id, previewNow());
+  state.lastActiveId = id;
   active = id;
   expanded = null;
   save();
@@ -126,10 +211,25 @@ function home() {
   const brandHtml = typeof WORDMARK !== "undefined" && WORDMARK
     ? '<img class="wordmark-img" src="' + WORDMARK + '" alt="' + esc(loc(catalog.appTitle)) + '">'
     : '<span class="wordmark">' + esc(loc(catalog.appTitle)) + "</span>";
+  if (!reviewMode && syncDiscoveryOn(state, now)) save();
+  const discoveredLimit = (reviewMode || state.allStoriesRevealed)
+    ? entries.length
+    : Math.max(1, Math.min(entries.length, Number(state.discoveredCount) || 1));
+  const visibleEntries = entries.slice(0, discoveredLimit).sort((a, b) => {
+    const aPlaying = !a.comingSoon && Boolean(state.runs[a.id]);
+    const bPlaying = !b.comingSoon && Boolean(state.runs[b.id]);
+    if (aPlaying !== bPlaying) return aPlaying ? -1 : 1;
+    if (aPlaying && bPlaying) {
+      if (a.id === state.lastActiveId) return -1;
+      if (b.id === state.lastActiveId) return 1;
+    }
+    return 0;
+  });
+  const usePeek = visibleEntries.length > 1 && !(reviewMode && expanded);
   let totalUnread = 0;
   let hasWaitingReply = false;
-  for (const s of entries) {
-    const locked = !s.isFree && !state.paid;
+  for (const s of visibleEntries) {
+    const locked = (!s.isFree && !state.paid) || Boolean(s.comingSoon);
     const run = state.runs[s.id];
     if (locked || !run) continue;
     const evs = visible(run, now);
@@ -148,14 +248,15 @@ function home() {
       esc(hiddenPillLabel) + '">' +
       (hasAlert ? '<i class="inbox-pill-dot" aria-hidden="true"></i>' : "") +
       '<span>' + esc(hiddenPillLabel) + '</span><span aria-hidden="true">⌃</span></button></div>'
-    : '<div class="inbox-scroll"><section class="inbox">' +
-      entries
+    : '<div class="inbox-scroll' + (usePeek ? " peek-scroll" : "") + '"><section class="inbox' + (usePeek ? " peek-mode" : "") + '">' +
+      visibleEntries
       .map((s) => {
         const run = state.runs[s.id],
-          events = visible(run, now),
+          comingSoon = Boolean(s.comingSoon),
+          events = comingSoon ? [] : visible(run, now),
           last = events.filter((e) => e.kind === "message").at(-1),
-          locked = !s.isFree && !state.paid;
-        const direct = Boolean(run) && !locked;
+          locked = !s.isFree && !state.paid && !comingSoon;
+        const direct = Boolean(run) && !locked && !comingSoon;
         const isExpanded = !direct && expanded === s.id;
         const action = locked
           ? tr("Tam Erişimi aç", "Unlock All Access")
@@ -163,11 +264,11 @@ function home() {
         const time = last ? new Date(last.at).toLocaleTimeString(locale, {
           hour: "2-digit", minute: "2-digit", hourCycle: "h23",
         }) : "";
-        const name = loc(s.senderName);
-        const unread = run && !locked
+        const name = comingSoon ? loc(s.title) : loc(s.senderName);
+        const unread = run && !locked && !comingSoon
           ? events.reduce((sum, ev, idx) => (idx > (run.lastRead ?? -1) && ev.kind === "message" ? sum + 1 : sum), 0)
           : 0;
-        const endingsCount = run?.endings?.length ?? 0;
+        const endingsCount = comingSoon ? 0 : (run?.endings?.length ?? 0);
         const totalEndings = Object.keys(s.endings || {}).length || 3;
         const endingsDots = Array.from({ length: totalEndings }, (_, idx) =>
           '<i class="' + (idx < endingsCount ? "hit" : "") + '"></i>'
@@ -179,7 +280,12 @@ function home() {
         const activeDelay = events.findLast((ev) => ev.kind === "delay" && ev.until > now);
         const lastEvent = events.at(-1);
         let tailState = "";
-        if (!locked && run) {
+        const isInterested = (state.interestedStories || []).includes(s.id);
+        if (comingSoon) {
+          tailState = isInterested
+            ? '<span class="live-pill following-pill">🔔 ' + esc(tr("Takipte", "Following")) + "</span>"
+            : '<span class="live-pill coming-pill">' + esc(tr("Yakında", "Soon")) + "</span>";
+        } else if (!locked && run) {
           if (reachedEnd(run, now)) {
             tailState = '<span class="live-pill">' + esc(tr("Tamamlandı", "Completed")) + "</span>";
           } else if (activeDelay) {
@@ -198,38 +304,44 @@ function home() {
         const bellSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
         const resetSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
         const isMuted = (state.mutedStories || []).includes(s.id);
+        const knowsSender = !comingSoon && hasReplied(run);
+        const cardTitle = knowsSender ? loc(s.senderName) : loc(s.title);
+        const avatarChar = cardTitle[0];
+        const cardSub = comingSoon ? loc(s.subtitle) : (knowsSender ? loc(s.title) : "");
+        const subRowHtml = (cardSub || endingsBadge)
+          ? '<span class="sub-row">' + (cardSub ? '<span class="storytitle">' + esc(cardSub) + "</span>" : "") + endingsBadge + "</span>"
+          : "";
+        const stackLayers = (!locked && !comingSoon && !isExpanded) ? Math.min(2, Math.max(0, unread - 1)) : 0;
         const cardHtml =
-          '<article class="card" data-theme="' + esc(s.theme) +
+          '<div class="card-stack layers-' + stackLayers + '">' +
+          (stackLayers >= 2 ? '<div class="card-stack-lip l2" aria-hidden="true"></div>' : "") +
+          (stackLayers >= 1 ? '<div class="card-stack-lip l1" aria-hidden="true"></div>' : "") +
+          '<article class="card' + (comingSoon ? " coming-soon-card" : "") + '" data-theme="' + esc(s.theme) +
           '"><button class="row" data-action="' + (direct ? "connect" : "expand") +
           '" data-id="' + s.id + '"' +
           (direct ? "" : ' aria-expanded="' + isExpanded + '"') +
           '><span class="avatar" aria-hidden="true">' +
-          esc(name[0]) +
+          esc(avatarChar) +
           '</span><span class="msg"><span class="by-row"><span class="by">' +
-          esc(name) +
-          "</span>" +
-          (unread > 0 ? '<span class="unread-badge">' + unread + "</span>" : "") +
-          '</span><span class="sub-row"><span class="storytitle">' +
-          esc(loc(s.title)) +
-          "</span>" + endingsBadge + '</span><span class="snippet">' +
-          esc(last ? msg(last) : loc(s.invitation)) +
+          esc(cardTitle) +
+          "</span></span>" + subRowHtml + '<span class="snippet">' +
+          esc(comingSoon ? loc(s.synopsis) : (last ? msg(last) : loc(s.invitation))) +
           '</span></span><span class="row-tail">' +
           tailState +
           '<span class="row-tail-icons">' +
-          (!locked && isMuted ? '<span class="mute-icon" role="img" aria-label="' + esc(tr("Sessizde", "Muted")) + '">' + bellSlashSvg + "</span>" : "") +
+          (!locked && !comingSoon && isMuted ? '<span class="mute-icon" role="img" aria-label="' + esc(tr("Sessizde", "Muted")) + '">' + bellSlashSvg + "</span>" : "") +
           (locked ? '<span class="line-lock" role="img" aria-label="' + tr("Kilitli", "Locked") + '"></span>' :
             '<span class="row-chevron" aria-hidden="true">' + (isExpanded ? "⌄" : "›") + '</span>') +
           "</span></span></button>" +
           (isExpanded
-            ? '<div class="detail"><p>' +
-              esc(loc(s.synopsis)) +
-              "</p>" +
+            ? '<div class="detail">' +
+              (comingSoon ? "" : "<p>" + esc(loc(s.synopsis)) + "</p>") +
               endingsBadge +
               (locked ? '<p class="notice">' + esc(loc(catalog.iapPriceDisplay)) + "</p>" : "") +
               btn("connect", action, "action", 'data-id="' + s.id + '"') +
               "</div>"
             : "") +
-          "</article>";
+          "</article></div>";
         if (!direct) return cardHtml;
         return (
           '<div class="card-swipe-wrap' + (swipedId === s.id ? " swiped" : "") + '" data-swipe-id="' + s.id + '">' +
@@ -289,6 +401,32 @@ function updateReadPosition(feed, run) {
   }
   $("jumpMessage").hidden = !messages.length || Number(messages[messages.length - 1].dataset.message) <= seen || nearTail(feed);
 }
+let lastIntegrityByStory = {};
+function moodGaugeMarkup(story, value, pulseCls = "") {
+  const isWarm = story.theme === "warm_rose" || story.theme === "gilded_burgundy";
+  const status = value >= 80 ? tr("Çok İyi", "Great")
+    : value >= 55 ? tr("İyi", "Good")
+    : value >= 35 ? tr("Gergin", "Tense") : tr("Kritik", "Critical");
+  const moodColor = value >= 80 ? (!isWarm ? "#7dd3fc" : "#86efac")
+    : value >= 55 ? (!isWarm ? "#9bcbe7" : "#f0b4bb")
+    : value >= 35 ? "#fbbf24" : "#f87171";
+  const pct = Math.max(8, Math.min(100, value));
+  const r = 13, circ = 2 * Math.PI * r, dash = ((pct / 100) * circ).toFixed(1);
+  const metricIcon = story.theme === "warm_rose"
+    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+    : story.theme === "gilded_burgundy"
+      ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.7 4.2 3.3 6.8 7.5 7.5-4.2.7-6.8 3.3-7.5 7.5-.7-4.2-3.3-6.8-7.5-7.5C8.7 8.8 11.3 6.2 12 2z"/></svg>'
+      : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>';
+  return (
+    '<div class="chatgauge' + (value < 35 ? " urgent" : "") + pulseCls + '" style="--mood:' + moodColor + '" aria-label="' +
+    esc(loc(story.metricLabel) + ", " + status) + '">' +
+    '<span class="gauge-ring" aria-hidden="true">' +
+    '<svg width="28" height="28" viewBox="0 0 34 34"><circle cx="17" cy="17" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3.1"/>' +
+    '<circle cx="17" cy="17" r="' + r + '" fill="none" stroke="' + moodColor + '" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/></svg>' +
+    '<span class="gauge-ico">' + metricIcon + "</span></span>" +
+    '<span class="gauge-word">' + esc(status) + "</span></div>"
+  );
+}
 function chatHeader(story, events, now) {
   const lastDelay = events.findLast((event) => event.kind === "delay");
   const activeDelay = lastDelay?.until > now ? lastDelay : null;
@@ -300,26 +438,12 @@ function chatHeader(story, events, now) {
   const stageName = loc(story.stageLabels[Math.max(0, Math.min(total - 1, stage - 1))]);
   const value = events.findLast((event) => event.vars)?.vars[story.metricVar] ??
     BUNDLE.stories[story.id].manifest.variables[story.metricVar]?.default ?? 100;
-  const isIce = story.theme === "ice_blue";
-  const status = value >= 80 ? tr("Çok İyi", "Great")
-    : value >= 55 ? tr("İyi", "Good")
-    : value >= 35 ? tr("Gergin", "Tense") : tr("Kritik", "Critical");
-  const moodColor = value >= 80 ? (isIce ? "#7dd3fc" : "#86efac")
-    : value >= 55 ? (isIce ? "#9bcbe7" : "#f0b4bb")
-    : value >= 35 ? "#fbbf24" : "#f87171";
-  const pct = Math.max(8, Math.min(100, value));
-  const r = 13, circ = 2 * Math.PI * r, dash = ((pct / 100) * circ).toFixed(1);
-  const metricIcon = isIce
-    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>'
-    : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.7 4.2 3.3 6.8 7.5 7.5-4.2.7-6.8 3.3-7.5 7.5-.7-4.2-3.3-6.8-7.5-7.5C8.7 8.8 11.3 6.2 12 2z"/></svg>';
-  const gaugeHtml =
-    '<div class="chatgauge' + (value < 35 ? " urgent" : "") + '" style="--mood:' + moodColor + '" aria-label="' +
-    esc(loc(story.metricLabel) + ", " + status) + '">' +
-    '<span class="gauge-ring" aria-hidden="true">' +
-    '<svg width="28" height="28" viewBox="0 0 34 34"><circle cx="17" cy="17" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3.1"/>' +
-    '<circle cx="17" cy="17" r="' + r + '" fill="none" stroke="' + moodColor + '" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/></svg>' +
-    '<span class="gauge-ico">' + metricIcon + "</span></span>" +
-    '<span class="gauge-word">' + esc(status) + "</span></div>";
+  const prevVal = lastIntegrityByStory[story.id];
+  const pulseCls = !reviewMode && typeof prevVal === "number" && Math.abs(value - prevVal) >= 2
+    ? (value > prevVal ? " pulse-up" : " pulse-down")
+    : "";
+  lastIntegrityByStory[story.id] = value;
+  const gaugeHtml = moodGaugeMarkup(story, value, pulseCls);
   const stageLabel = tr("Aşama " + stage + " / " + total + ", " + stageName, "Stage " + stage + " of " + total + ", " + stageName);
   const stagesGrid = story.stageLabels.map((lbl, index) => {
     const step = index + 1;
@@ -328,15 +452,29 @@ function chatHeader(story, events, now) {
     return '<div class="stage-col' + (filled ? " filled" : "") + (current ? " current" : "") + '">' +
       '<i class="stage-seg"></i><span>' + esc(loc(lbl)) + "</span></div>";
   }).join("");
+  const knowsSender = hasReplied(state.runs[story.id]);
+  const senderText = loc(story.senderName);
+  const titleText = loc(story.title);
+  const headerPrimary = knowsSender ? senderText : titleText;
+  const headerSecondary = knowsSender ? titleText : "";
+  const subRowHtml = (headerSecondary || activeDelay)
+    ? '<span class="chattitle-subrow">' +
+      (headerSecondary ? '<span class="chattitle-sub">' + esc(headerSecondary) + "</span>" : "") +
+      (activeDelay ? '<span class="chattimer"><span class="timer-icon" aria-hidden="true"></span><span data-until="' +
+        activeDelay.until + '"></span></span>' : "") +
+      "</span>"
+    : "";
   return (
     '<header class="chathead"><div class="chatnav">' +
-    btn("home", "‹", "navback", 'aria-label="' + tr("Ana menü", "Main menu") + '"') +
-    '<div class="chattitle-col"><h1>' + esc(loc(story.title)) + "</h1>" +
-    (activeDelay ? '<span class="chattimer"><span class="timer-icon" aria-hidden="true"></span><span data-until="' +
-      activeDelay.until + '"></span></span>' : "") +
-    "</div>" +
+    '<button class="navback" data-action="home" aria-label="' +
+    esc(hasUnseenDiscoveryBadge ? tr("Ana menü, yeni hat bildirimi var", "Main menu, new line available") : tr("Ana menü", "Main menu")) +
+    '">‹' + (hasUnseenDiscoveryBadge ? '<i class="navback-dot" aria-hidden="true"></i>' : "") + "</button>" +
+    '<button type="button" class="chattitle-btn" data-theme="' + esc(story.theme) + '" data-action="line-info" aria-label="' +
+    esc(headerPrimary + (headerSecondary ? ", " + headerSecondary : "") + ", " + tr("Hat kartı", "Line info")) + '">' +
+    '<span class="chat-avatar" aria-hidden="true">' + esc(headerPrimary[0]) + "</span>" +
+    '<span class="chattitle-text"><span class="chattitle-row"><h1>' + esc(headerPrimary) + '</h1><span class="chattitle-chevron" aria-hidden="true">›</span></span>' +
+    subRowHtml + "</span></button>" +
     gaugeHtml +
-    btn("settings", "⚙", "gear", 'aria-label="' + tr("Ayarlar", "Settings") + '"') +
     '</div><div class="chatstages' + (value < 35 ? ' critical' : '') + '" role="img" aria-label="' +
     esc(stageLabel) + '">' + stagesGrid + "</div></header>"
   );
@@ -382,8 +520,9 @@ function chat() {
         const timeHtml = !nextIsMsg
           ? '<span class="bubble-time">' + esc(new Date(e.at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })) + "</span>"
           : "";
+        const senderLabelText = hasReplied(run) ? loc(s.senderName) : tr("Bilinmeyen Numara", "Unknown Number");
         return (i === unreadIndex ? '<div class="unread-line">' + tr("Yeni mesajlar", "New messages") + "</div>" : "") +
-          (!prevIsMsg ? '<div class="sender-label">' + esc(loc(s.senderName)) + "</div>" : "") +
+          (!prevIsMsg ? '<div class="sender-label">' + esc(senderLabelText) + "</div>" : "") +
           '<div data-message="' + i + '" class="bubble ' + posClass + (arriving ? " arriving" : "") + '"><span class="bubble-body">' +
           bodyHtml + "</span>" + timeHtml + "</div>";
       }
@@ -407,10 +546,11 @@ function chat() {
           : "";
       if (e.kind === "choice") {
         if (e.chosen != null && e.options[e.chosen]) {
+          const sentTime = new Date(e.at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
           return (
-            '<div class="choices answered"><div class="sent-bubble">' +
+            '<div class="choices answered"><div class="sent-bubble"><span>' +
             esc(loc(e.options[e.chosen].label)) +
-            "</div></div>"
+            '</span><span class="sent-meta"><span>' + esc(sentTime) + '</span><span class="sent-ticks" aria-hidden="true">✓✓</span></span></div></div>'
           );
         }
         return (
@@ -462,8 +602,8 @@ function chat() {
           : "";
         const bridgeHtml = !state.paid
           ? '<button class="ending-upsell" data-action="paywall"><span class="ending-upsell-copy"><b>' +
-            esc(tr("SIRADAKİ HAT · KUZEY SIRTI", "NEXT LINE · NORTH RIDGE")) + "</b><span>" +
-            esc(tr("Kuzey Sırtı’nı ve Beklemesiz Tekrarı Aç", "Unlock North Ridge & Instant Replays")) +
+            esc(tr("TAM ERİŞİM · TÜM HATLAR", "ALL-ACCESS · ALL LINES")) + "</b><span>" +
+            esc(tr("Beklemesiz Tekrar ve Gelecek Tüm Hikâyeler", "Instant Replays & All Upcoming Stories")) +
             '</span></span><span class="ending-upsell-price">$4.99</span></button>'
           : "";
         return (
@@ -551,11 +691,12 @@ function sheet() {
   } else if (modal === "purchase") {
     const paidStories = entries.filter((s) => !s.isFree);
     const showcase = paidStories.map((s) =>
-      '<div class="story-showcase"><div class="story-showcase-meta"><span>' +
+      '<div class="story-showcase" data-theme="' + esc(s.theme) + '"><div class="story-showcase-meta"><span>' +
       esc(loc(s.badge)) +
-      "</span></div><h3>" + esc(loc(s.title)) + "</h3><p>" + esc(loc(s.synopsis)) + "</p></div>"
+      '</span><span aria-hidden="true">' + (s.comingSoon ? "✦" : "🔓") + "</span></div><h3>" + esc(loc(s.title)) + "</h3><p>" + esc(loc(s.synopsis)) + "</p></div>"
     ).join("");
     inner =
+      '<div class="paywall-scroll">' +
       '<div class="paywall-kicker-row"><span class="paywall-kicker">' +
       esc(tr("TEK SEFERLİK AÇILIM", "ONE-TIME UNLOCK")) +
       '</span><span class="paywall-price">' + esc(loc(catalog.iapPriceDisplay)) + "</span></div>" +
@@ -567,7 +708,8 @@ function sheet() {
         "Unlock every locked story, every upcoming release, and ad-free play forever.",
       ) +
       "</p>" +
-      showcase +
+      '<div class="showcase-rail-head"><span>' + esc(tr("HİKÂYELER · " + paidStories.length + " YENİ HAT", "STORIES · " + paidStories.length + " LINES")) + "</span><em>" + esc(tr("Kaydır →", "Swipe →")) + "</em></div>" +
+      '<div class="story-showcase-rail">' + showcase + "</div>" +
       '<div class="paywall-benefits"><div class="paywall-benefit"><strong>' +
       esc(tr("Beklemeleri İstediğin An Geç", "Skip Story Waits Anytime")) + "</strong><span>" +
       esc(tr("Saatler süren beklemeleri tek dokunuşla bir sonraki mesaja sar.", "Jump past multi-hour waits straight to the next message.")) +
@@ -577,10 +719,49 @@ function sheet() {
       '</span></div><div class="paywall-benefit"><strong>' +
       esc(tr("Gelecekteki Tüm Hikâyeler Dahil", "All Future Story Releases Included")) + "</strong><span>" +
       esc(tr("Abonelik yok; tek ödeme ile tüm güncellemeler senin.", "No recurring subscription; one-time unlock.")) +
-      "</span></div></div>" +
+      "</span></div></div></div>" +
+      '<div class="paywall-footer">' +
       (restoreNote ? '<p class="notice">' + esc(restoreNote) + "</p>" : "") +
       btn("buy", tr("Satın almayı canlandır · $4.99", "Simulate purchase · $4.99")) +
-      btn("restore", tr("Satın Alımı Geri Yükle", "Restore Purchases"), "alt");
+      btn("restore", tr("Satın Alımı Geri Yükle", "Restore Purchases"), "alt") +
+      btn("close", tr("Kapat", "Close"), "alt") +
+      "</div>";
+  } else if (modal === "line-info" && active) {
+    const s = entry(active);
+    const run = state.runs[active];
+    const now = previewNow();
+    const evs = visible(run, now);
+    const isMuted = (state.mutedStories || []).includes(active);
+    const { val } = statusLabel(s, evs);
+    const lastDelay = evs.findLast((ev) => ev.kind === "delay");
+    const stage = lastDelay?.spec?.currentStage ?? 1;
+    const knowsSender = hasReplied(run);
+    const titleText = loc(s.title);
+    const senderText = loc(s.senderName);
+    const infoPrimary = knowsSender ? senderText : titleText;
+    const stageName = loc(s.stageLabels[Math.max(0, Math.min(s.stageLabels.length - 1, stage - 1))]);
+    const subtitleLine = knowsSender
+      ? (stageName && stageName !== titleText ? titleText + " · " + stageName : titleText)
+      : (stageName && stageName !== titleText ? stageName : "");
+    const endingKeys = Object.keys(s.endings || {});
+    const unlocked = run?.endings || [];
+    const endingsHtml = endingKeys.map((eid) => {
+      const hit = unlocked.includes(eid);
+      return '<div class="ending-slot' + (hit ? " unlocked" : "") + '"><span class="slot-icon ' + (hit ? "unlocked" : "locked") + '" aria-hidden="true">' + (hit ? "✓" : "") + "</span><span>" +
+        esc(hit ? loc(s.endings[eid].badge) : tr("Kilitli Son", "Locked Ending")) + "</span></div>";
+    }).join("");
+    inner =
+      "<h2>" + esc(tr("Hat Kartı", "Line Info")) + "</h2>" +
+      '<div class="line-info-head" data-theme="' + esc(s.theme) + '"><span class="avatar" aria-hidden="true">' + esc(infoPrimary[0]) +
+      '</span><div class="line-info-meta"><h3>' + esc(infoPrimary) + "</h3>" + (subtitleLine ? "<span>" + esc(subtitleLine) + "</span>" : "") +
+      "</div>" + moodGaugeMarkup(s, val) + "</div>" +
+      '<div class="line-info-box" data-theme="' + esc(s.theme) + '"><h4>' + esc(tr("KONU", "STORY")) +
+      '</h4><p style="margin:0;font-size:.82rem;line-height:1.45;color:rgba(255,255,255,0.88);">' + esc(loc(s.synopsis)) + "</p></div>" +
+      '<div class="line-info-box" data-theme="' + esc(s.theme) + '"><h4>' + esc(tr("SONLAR · " + unlocked.length + "/" + endingKeys.length, "ENDINGS · " + unlocked.length + "/" + endingKeys.length)) + "</h4>" + endingsHtml + "</div>" +
+      '<div class="line-info-actions">' +
+      btn("toggle-mute", tr(isMuted ? "Sesi Aç" : "Sessize Al", isMuted ? "Unmute" : "Mute"), "alt", 'data-id="' + esc(active) + '"') +
+      btn("reset-swipe", tr("Sıfırla", "Reset"), "action danger", 'data-id="' + esc(active) + '"') +
+      "</div>";
   } else if (modal === "wallpapers") {
     const wpNow = new Date(previewNow());
     const hour = (typeof previewHour === "number" ? previewHour : null) ?? wpNow.getHours();
@@ -622,6 +803,25 @@ function sheet() {
       "<h2>" + esc(tr("Duvar Kâğıtları", "Wallpapers")) + "</h2>" +
       '<div class="wp-grid">' + gridHtml + "</div>" +
       futureHtml;
+  } else if (modal === "coming-soon") {
+    const cs = entry(comingSoonStoryId);
+    const following = cs && (state.interestedStories || []).includes(cs.id);
+    inner =
+      "<h2>" +
+      esc((cs ? loc(cs.title) + " · " : "") + tr("Yakında", "Coming Soon")) +
+      "</h2><p>" +
+      esc(following
+        ? tr("Bu hat takip listende. Yeni güncellemeyle açıldığında haber vereceğiz.", "This line is on your watchlist. We'll let you know as soon as it launches.")
+        : tr("Bu hikâye henüz tamamlanmadı. Hazır olduğunda haber almak ister misin?", "This story isn't finished yet. Want a reminder when it launches?")) +
+      "</p>" +
+      (cs
+        ? btn(
+            "toggle-interest",
+            following ? tr("Hatırlatmayı kapat", "Remove reminder") : tr("🔔 Çıkınca haber ver", "🔔 Notify me"),
+            following ? "alt" : "action",
+            'data-id="' + esc(cs.id) + '"',
+          )
+        : "");
   } else if (modal === "reset-confirm") {
     inner =
       "<h2>" +
@@ -649,14 +849,16 @@ function sheet() {
   }
   return (
     '<div class="overlay"><section class="sheet' +
-    (modal === "settings" ? " preferences" : modal === "wallpapers" ? " preferences wallpapers-sheet" : modal === "purchase" ? " paywall-sheet" : "") +
+    (modal === "settings" ? " preferences" : modal === "line-info" ? " preferences line-info-sheet" : modal === "wallpapers" ? " preferences wallpapers-sheet" : modal === "purchase" ? " paywall-sheet" : "") +
     '" role="dialog" aria-modal="true" aria-label="' + (modal === "settings" ? tr("Ayarlar", "Settings") :
+      modal === "line-info" ? tr("Hat Kartı", "Line Info") :
       modal === "wallpapers" ? tr("Duvar Kâğıtları", "Wallpapers") :
       modal === "purchase" ? tr("Tam Erişim", "All Access") :
+      modal === "coming-soon" ? tr("Yakında", "Coming Soon") :
       modal === "reset-confirm" ? tr("Hikâyeyi sıfırla?", "Reset story?") :
       tr("Örnek ödüllü reklam", "Sample rewarded ad")) + '">' +
     inner +
-    btn("close", tr("Kapat", "Close"), "alt") +
+    (modal === "purchase" ? "" : btn("close", tr("Kapat", "Close"), "alt")) +
     "</section></div>"
   );
 }
@@ -911,6 +1113,7 @@ function render() {
   }
   const inboxScroll = screen.querySelector(".inbox-scroll");
   if (inboxScroll) inboxScroll.scrollTop = inboxOffset;
+  renderDiscoveryBanner();
   renderIsland(previewNow());
   updateCounter();
   updateWallpaper();
@@ -939,6 +1142,9 @@ function stamp() {
   const now = previewNow();
   return [
     active,
+    state.discoveredCount,
+    state.allStoriesRevealed ? 1 : 0,
+    hasUnseenDiscoveryBadge ? 1 : 0,
     Math.floor(now / 60000),
     ...Object.values(state.runs).map((r) => {
       const count = visible(r, now).length;
@@ -970,13 +1176,27 @@ function grant(run, action, now) {
   save();
 }
 function collectEndings(now) {
+  let changed = false;
+  const wasAll = Boolean(state.allStoriesRevealed);
+  const prevCount = Number(state.discoveredCount) || 1;
   for (const run of Object.values(state.runs)) {
     const end = reachedEnd(run, now);
     if (end && !run.endings.includes(end.endingId)) {
       run.endings.push(end.endingId);
-      save();
+      changed = true;
     }
   }
+  if (!reviewMode && syncDiscoveryOn(state, now)) {
+    changed = true;
+    if (active && !wasAll && state.discoveredCount > prevCount) {
+      const newlyUnlocked = entries[Math.min(entries.length - 1, state.discoveredCount - 1)];
+      if (newlyUnlocked) {
+        hasUnseenDiscoveryBadge = true;
+        scheduleDiscoveryBanner(newlyUnlocked.id);
+      }
+    }
+  }
+  if (changed) save();
 }
 function setScene(value) {
   scene = value;
@@ -997,7 +1217,7 @@ function setScene(value) {
     state.paid = value !== "ending";
     for (const s of entries) {
       const finalScene = value === "ending" || value === "paidEnding";
-      if (finalScene && !s.isFree) continue;
+      if (s.comingSoon || (finalScene && !s.isFree)) continue;
       const run = newRun(s.id, 0);
       state.runs[s.id] = run;
       for (let n = 0; n < 100; n++) {
@@ -1022,6 +1242,21 @@ function setScene(value) {
   render();
 }
 $("scenes").addEventListener("change", (e) => setScene(e.target.value));
+$("resetPreviewBtn")?.addEventListener("click", () => {
+  try { localStorage.removeItem(key); } catch {}
+  state = blank();
+  scene = "play";
+  active = null;
+  expanded = null;
+  modal = null;
+  ad = null;
+  inboxHidden = false;
+  swipedId = null;
+  clearDiscoveryBanner();
+  hasUnseenDiscoveryBadge = false;
+  $("scenes").value = "play";
+  render();
+});
 document.addEventListener("keydown", (event) => {
   if (!modal || reviewMode) return;
   if (event.key === "Escape") {
@@ -1069,6 +1304,20 @@ document.addEventListener("click", (event) => {
       sound(active && active !== prev ? (SOUNDS.chatEnter || SWITCH) : SWITCH, active && active !== prev ? 0.36 : 0.3);
       break;
     }
+    case "toggle-interest": {
+      const list = new Set(state.interestedStories || []);
+      if (list.has(id)) list.delete(id);
+      else list.add(id);
+      state.interestedStories = [...list];
+      modal = null;
+      comingSoonStoryId = null;
+      sound(SOUNDS.posEnd || SWITCH, 0.30);
+      break;
+    }
+    case "line-info":
+      modal = "line-info";
+      sound(SWITCH);
+      break;
     case "toggle-mute": {
       const list = new Set(state.mutedStories || []);
       if (list.has(id)) list.delete(id);
@@ -1111,7 +1360,24 @@ document.addEventListener("click", (event) => {
       inboxHidden = false;
       sound(SWITCH);
       break;
+    case "open-discovery-banner": {
+      const target = entry(id);
+      clearDiscoveryBanner();
+      hasUnseenDiscoveryBadge = false;
+      if (target && !target.comingSoon && (target.isFree || state.paid)) {
+        openRun(target.id);
+        sound(SOUNDS.chatEnter || SWITCH, 0.36);
+      } else {
+        active = null;
+        expanded = null;
+        inboxHidden = false;
+        sound(SOUNDS.chatExit || SWITCH, 0.36);
+      }
+      break;
+    }
     case "home":
+      clearDiscoveryBanner();
+      hasUnseenDiscoveryBadge = false;
       if (scene === "tableRead") {
         sound(SOUNDS.chatExit || SWITCH, 0.36);
         setScene("play");
@@ -1159,6 +1425,10 @@ document.addEventListener("click", (event) => {
       break;
     case "buy":
       state.paid = true;
+      state.allStoriesRevealed = true;
+      state.discoveredCount = entries.length;
+      clearDiscoveryBanner();
+      hasUnseenDiscoveryBadge = false;
       restoreNote = "";
       modal = null;
       for (const r of Object.values(state.runs)) clearGate(r, now);
@@ -1243,7 +1513,7 @@ document.addEventListener("pointerdown", (event) => {
       x0: event.clientX,
       y0: event.clientY,
       wrap: swipeWrap,
-      card: swipeWrap.querySelector(".card"),
+      card: swipeWrap.querySelector(".card-stack") || swipeWrap.querySelector(".card"),
       wasOpen: swipedId === swipeWrap.dataset.swipeId,
       active: false,
       dx: 0,
@@ -1412,6 +1682,8 @@ const finishEdgeSwipe = (event) => {
     active = null;
     expanded = null;
     inboxHidden = false;
+    clearDiscoveryBanner();
+    hasUnseenDiscoveryBadge = false;
     sound(SOUNDS.chatExit || SWITCH, 0.36);
     save();
     render();

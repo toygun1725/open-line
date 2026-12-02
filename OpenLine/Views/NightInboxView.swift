@@ -13,6 +13,7 @@ struct NightInboxView: View {
     @State private var hiddenDragOffset: CGFloat = 0
     @State private var swipedStoryID: String? = nil
     @State private var resetCandidate: StoryEngine? = nil
+    @State private var inboxScrollOffset: CGFloat = 0
 
     var body: some View {
         let profile = directory.profile
@@ -58,6 +59,37 @@ struct NightInboxView: View {
             Text(tr
                 ? "Bu sohbetteki ilerlemen silinecek ve hikâye baştan başlayacak."
                 : "Your progress in this chat will be cleared and the story will start over.")
+        }
+        .alert(
+            directory.comingSoonAlertStory.map {
+                tr ? "\($0.title.text(for: .tr)) · Yakında" : "\($0.title.text(for: .en)) · Coming Soon"
+            } ?? "",
+            isPresented: Binding(
+                get: { directory.comingSoonAlertStory != nil },
+                set: { if !$0 { directory.comingSoonAlertStory = nil } }
+            ),
+            presenting: directory.comingSoonAlertStory
+        ) { story in
+            let following = profile.isInterestedInStory(story.id)
+            Button(following
+                ? (tr ? "Hatırlatmayı kapat" : "Remove reminder")
+                : (tr ? "Çıkınca haber ver" : "Notify me")) {
+                profile.toggleStoryInterest(story.id)
+                profile.haptics?.triggerChoiceTap()
+                directory.comingSoonAlertStory = nil
+            }
+            Button(tr ? "Tamam" : "OK", role: .cancel) {
+                directory.comingSoonAlertStory = nil
+            }
+        } message: { story in
+            let following = profile.isInterestedInStory(story.id)
+            Text(following
+                ? (tr
+                    ? "Bu hat takip listende. Yeni güncellemeyle açıldığında haber vereceğiz."
+                    : "This line is on your watchlist. We'll let you know as soon as it launches.")
+                : (tr
+                    ? "Bu hikâye henüz tamamlanmadı. Hazır olduğunda haber almak ister misin?"
+                    : "This story isn't finished yet. Want a reminder when it launches?"))
         }
     }
 
@@ -129,12 +161,37 @@ struct NightInboxView: View {
                             }
                     )
                 } else {
+                    let visibleCount = directory.visibleLines.count
                     ScrollView(.vertical) {
-                        messages
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 12)
-                            .frame(minHeight: area.size.height, alignment: .bottom)
-                            .padding(.bottom, min(area.size.height * 0.48, 230))
+                        VStack(spacing: 0) {
+                            Color.clear
+                                .frame(height: 0)
+                                .background(
+                                    GeometryReader { proxy in
+                                        Color.clear.preference(
+                                            key: InboxScrollOffsetKey.self,
+                                            value: proxy.frame(in: .named("inboxScroll")).minY
+                                        )
+                                    }
+                                )
+                            if visibleCount <= 1 {
+                                messages
+                                    .padding(.horizontal, 16)
+                                    .padding(.bottom, 12)
+                                    .frame(minHeight: area.size.height, alignment: .bottom)
+                                    .padding(.bottom, min(area.size.height * 0.18, 92))
+                            } else {
+                                Color.clear
+                                    .frame(height: max(72, area.size.height - 168))
+                                messages
+                                    .padding(.horizontal, 16)
+                                    .padding(.bottom, 36)
+                            }
+                        }
+                    }
+                    .coordinateSpace(name: "inboxScroll")
+                    .onPreferenceChange(InboxScrollOffsetKey.self) { value in
+                        inboxScrollOffset = value
                     }
                     .scrollIndicators(.hidden)
                     .offset(y: max(0, dragOffset))
@@ -142,13 +199,16 @@ struct NightInboxView: View {
                     .simultaneousGesture(
                         DragGesture(minimumDistance: 24)
                             .onChanged { value in
+                                guard inboxScrollOffset >= -8 else { return }
                                 if value.translation.height > 12,
                                    abs(value.translation.height) > abs(value.translation.width) * 1.4 {
                                     dragOffset = min(value.translation.height * 0.45, 96)
                                 }
                             }
                             .onEnded { value in
-                                if value.translation.height > 72,
+                                guard inboxScrollOffset >= -8 || dragOffset > 0 else { return }
+                                if inboxScrollOffset >= -8,
+                                   value.translation.height > 72,
                                    abs(value.translation.height) > abs(value.translation.width) * 1.3 {
                                     dragOffset = 0
                                     setInboxHidden(true)
@@ -177,9 +237,10 @@ struct NightInboxView: View {
     private var unreadSummary: (unreadCount: Int, waitingForReply: Bool) {
         var unread = 0
         var waiting = false
-        for line in directory.lines {
-            let locked = !line.activeStory.isFree && !line.isAllAccessUnlocked
-            guard !locked else { continue }
+        for line in directory.visibleLines {
+            let comingSoon = line.activeStory.isComingSoon
+            let locked = !line.activeStory.isFree && !line.isAllAccessUnlocked && !comingSoon
+            guard !locked && !comingSoon else { continue }
             unread += line.unreadMessageCount
             if case .awaitingChoice = line.inboxState {
                 waiting = true
@@ -227,11 +288,13 @@ struct NightInboxView: View {
 
     private var messages: some View {
         VStack(spacing: 8) {
-            ForEach(directory.lines, id: \.activeStory.id) { line in
+            ForEach(directory.visibleLines, id: \.activeStory.id) { line in
                 let story = line.activeStory
-                let locked = !story.isFree && !line.isAllAccessUnlocked
-                let canSwipe = line.hasStarted && !locked
+                let comingSoon = story.isComingSoon
+                let locked = !story.isFree && !line.isAllAccessUnlocked && !comingSoon
+                let canSwipe = line.hasStarted && !locked && !comingSoon
                 let isMuted = directory.profile.isStoryMuted(story.id)
+                let isInterested = directory.profile.isInterestedInStory(story.id)
                 let expanded = directory.expandedID == story.id
                 let tr = directory.profile.language == .tr
                 SwipeableInboxRow(
@@ -251,6 +314,7 @@ struct NightInboxView: View {
                         line: line,
                         expanded: expanded,
                         isMuted: isMuted,
+                        isInterested: isInterested,
                         onExpand: {
                             swipedStoryID = nil
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
@@ -271,6 +335,13 @@ struct NightInboxView: View {
                 }
             }
         }
+    }
+}
+
+private struct InboxScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
@@ -493,6 +564,7 @@ private struct InboxMessageView: View {
     let line: StoryEngine
     let expanded: Bool
     let isMuted: Bool
+    let isInterested: Bool
     let onExpand: () -> Void
     let onOpen: () -> Void
 
@@ -500,95 +572,160 @@ private struct InboxMessageView: View {
         let s = line.activeStory
         let lang = line.language
         let tr = lang == .tr
-        let locked = !s.isFree && !line.isAllAccessUnlocked
+        let comingSoon = s.isComingSoon
+        let locked = !s.isFree && !line.isAllAccessUnlocked && !comingSoon
         let sender = s.senderName.text(for: lang)
-        let direct = line.hasStarted && !locked
+        let titleText = s.title.text(for: lang)
+        let knowsSender = !comingSoon && line.hasPlayerReplied
+        let primaryHeading = knowsSender ? sender : titleText
+        let secondaryHeading: String? = comingSoon
+            ? s.subtitle.text(for: lang)
+            : (knowsSender ? titleText : nil)
+        let direct = line.hasStarted && !locked && !comingSoon
         let latest = line.latestMessage
         let unread = line.unreadMessageCount
         let inboxState = line.inboxState
         let endingsCount = line.unlockedEndings.count
         let totalEndings = max(1, s.endings.count)
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: direct ? onOpen : onExpand) {
-                HStack(alignment: .top, spacing: 12) {
-                    Text(String(sender.prefix(1)))
-                        .font(.system(.title2, design: .serif).italic())
-                        .frame(width: 42, height: 42)
-                        .background(
-                            LinearGradient(colors: [line.palette.keyChosenTop, line.palette.keyChosenBottom],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing),
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(sender).font(.headline)
-                            if unread > 0 && !locked {
-                                Text("\(unread)")
-                                    .font(.caption2.monospacedDigit().weight(.bold))
-                                    .foregroundStyle(.black)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 1.5)
-                                    .background(line.palette.windowSignal, in: Capsule())
-                                    .accessibilityLabel(tr ? "\(unread) okunmamış mesaj" : "\(unread) unread messages")
-                            }
-                        }
-                        HStack(spacing: 6) {
-                            Text(s.title.text(for: lang)).font(.caption.weight(.medium))
-                                .foregroundStyle(line.palette.windowSignal)
-                            if endingsCount > 0 {
-                                endingsBadge(count: endingsCount, total: totalEndings, tr: tr)
-                            }
-                        }
-                        Text(latest?.text ?? s.invitation.text(for: lang)).font(.subheadline)
-                            .lineLimit(expanded ? nil : 2)
-                    }
-                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        if !locked {
-                            statePill(for: inboxState, latestDate: latest?.date, tr: tr)
-                        }
-                        HStack(spacing: 6) {
-                            if !locked && isMuted {
-                                Image(systemName: "bell.slash.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.68))
-                                    .accessibilityLabel(tr ? "Sessizde" : "Muted")
-                            }
-                            Image(systemName: locked ? "lock" : expanded ? "chevron.down" : "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .accessibilityHidden(!locked)
-                                .accessibilityLabel(tr ? "Kilitli" : "Locked")
-                        }
-                    }
-                    .foregroundStyle(.white.opacity(0.84))
-                    .padding(.top, 3)
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain)
-            if expanded && !direct {
-                Divider().overlay(.white.opacity(0.2)).padding(.vertical, 10)
-                Text(s.synopsis.text(for: lang)).font(.subheadline)
-                if endingsCount > 0 {
-                    endingsBadge(count: endingsCount, total: totalEndings, tr: tr)
-                        .padding(.top, 8)
-                }
-                if locked {
-                    Text(line.profile.monetization.displayPrice).font(.caption).padding(.top, 6)
-                }
-                Button(action: onOpen) {
-                    Text(actionTitle(locked: locked, tr: tr))
-                        .font(AppTypography.action(size: 15, weight: .bold))
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .foregroundStyle(line.palette.keyChosenText)
-                        .modifier(LiquidPrimaryButtonSurface(palette: line.palette))
-                }
-                .buttonStyle(LiquidSpringButtonStyle())
-                .padding(.top, 10)
+        let stackLayers = (!locked && !comingSoon && !expanded) ? min(2, max(0, unread - 1)) : 0
+        ZStack(alignment: .bottom) {
+            if stackLayers >= 2 {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(line.palette.windowTop.opacity(0.46))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(.white.opacity(0.22), lineWidth: 0.85)
+                    )
+                    .frame(height: 30)
+                    .padding(.horizontal, 22)
+                    .offset(y: 11.5)
+                    .opacity(0.72)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-        }.padding(13)
-        .modifier(InboxGlass(radius: 22, shade: line.palette.windowTop))
-        .shadow(color: .black.opacity(0.22), radius: 9, y: 5)
+            if stackLayers >= 1 {
+                RoundedRectangle(cornerRadius: 21, style: .continuous)
+                    .fill(line.palette.windowTop.opacity(0.56))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 21, style: .continuous)
+                            .strokeBorder(.white.opacity(0.30), lineWidth: 0.9)
+                    )
+                    .frame(height: 30)
+                    .padding(.horizontal, 11)
+                    .offset(y: 6)
+                    .opacity(0.88)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                Button(action: direct ? onOpen : onExpand) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(String(primaryHeading.prefix(1)))
+                            .font(.system(.title2, design: .serif).italic())
+                            .frame(width: 42, height: 42)
+                            .background(
+                                LinearGradient(colors: [line.palette.keyChosenTop, line.palette.keyChosenBottom],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: Circle()
+                            )
+                            .overlay(Circle().strokeBorder(.white.opacity(0.24), lineWidth: 0.9))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(primaryHeading)
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(.white)
+                                .tracking(-0.2)
+                            if secondaryHeading != nil || (endingsCount > 0 && !comingSoon) {
+                                HStack(spacing: 6) {
+                                    if let secondaryHeading {
+                                        Text(secondaryHeading)
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(line.palette.windowSignal)
+                                    }
+                                    if endingsCount > 0 && !comingSoon {
+                                        endingsBadge(count: endingsCount, total: totalEndings, tr: tr)
+                                    }
+                                }
+                            }
+                            Text(comingSoon ? s.synopsis.text(for: lang) : (latest?.text ?? s.invitation.text(for: lang)))
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.82))
+                                .lineLimit(expanded ? nil : 2)
+                        }
+                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .trailing, spacing: 6) {
+                            if comingSoon {
+                                HStack(spacing: 4) {
+                                    if isInterested {
+                                        Image(systemName: "bell.fill")
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                    }
+                                    Text(isInterested ? (tr ? "Takipte" : "Following") : (tr ? "Yakında" : "Soon"))
+                                }
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(isInterested ? .black : line.palette.windowSignal)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(
+                                    isInterested ? line.palette.windowSignal : Color.white.opacity(0.11),
+                                    in: Capsule()
+                                )
+                            } else if !locked {
+                                statePill(for: inboxState, latestDate: latest?.date, tr: tr)
+                            }
+                            HStack(spacing: 6) {
+                                if !locked && !comingSoon && isMuted {
+                                    Image(systemName: "bell.slash.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.68))
+                                        .accessibilityLabel(tr ? "Sessizde" : "Muted")
+                                }
+                                Image(systemName: locked ? "lock" : expanded ? "chevron.down" : "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .accessibilityHidden(!locked)
+                                    .accessibilityLabel(tr ? "Kilitli" : "Locked")
+                            }
+                        }
+                        .foregroundStyle(.white.opacity(0.84))
+                        .padding(.top, 3)
+                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(unread > 1 && !locked && !comingSoon
+                    ? (tr ? "\(unread) okunmamış mesaj" : "\(unread) unread messages")
+                    : "")
+                if expanded && !direct {
+                    Divider().overlay(.white.opacity(0.2)).padding(.vertical, 10)
+                    if !comingSoon {
+                        Text(s.synopsis.text(for: lang)).font(.subheadline)
+                    }
+                    if endingsCount > 0 && !comingSoon {
+                        endingsBadge(count: endingsCount, total: totalEndings, tr: tr)
+                            .padding(.top, 8)
+                    }
+                    if locked {
+                        Text(line.profile.monetization.displayPrice).font(.caption).padding(.top, 6)
+                    }
+                    Button(action: onOpen) {
+                        Text(actionTitle(locked: locked, tr: tr))
+                            .font(AppTypography.action(size: 15, weight: .bold))
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .foregroundStyle(line.palette.keyChosenText)
+                            .modifier(LiquidPrimaryButtonSurface(palette: line.palette))
+                    }
+                    .buttonStyle(LiquidSpringButtonStyle())
+                    .padding(.top, comingSoon ? 2 : 10)
+                }
+            }
+            .padding(13)
+            .modifier(InboxGlass(radius: 22, shade: line.palette.windowTop))
+            .shadow(color: .black.opacity(0.24), radius: 9, y: 5)
+        }
+        .padding(.bottom, CGFloat(stackLayers) * 6)
     }
 
     @ViewBuilder

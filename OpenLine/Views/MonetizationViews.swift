@@ -31,7 +31,6 @@ struct ActBreakGateCardView: View {
             }
             .padding(.vertical, 8)
         } else {
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(tr ? "PERDE ARASI · \(completedAct) ➔ \(nextAct)" : "ACT BREAK · \(completedAct) ➔ \(nextAct)")
@@ -78,28 +77,8 @@ struct ActBreakGateCardView: View {
                 .buttonStyle(LiquidSpringButtonStyle())
                 .disabled(isWatchingAd)
             }
-            .padding(14)
-            .background(
-                shape
-                    .fill(
-                        LinearGradient(
-                            colors: [palette.plateTop, palette.plateBottom],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .overlay(
-                        shape.strokeBorder(
-                            LinearGradient(
-                                colors: [.white.opacity(0.32), palette.accent.opacity(0.45)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 1.2
-                        )
-                    )
-                    .shadow(color: .black.opacity(0.10), radius: 7, y: 3)
-            )
+            .padding(15)
+            .modifier(LiquidCardSurface(palette: palette, cornerRadius: 20))
             .padding(.vertical, 4)
         }
     }
@@ -150,42 +129,65 @@ struct AllAccessPaywallSheetView: View {
                         .foregroundStyle(.white.opacity(0.78))
                     }
 
-                    ForEach(paidStories) { story in
-                        let pal = StoryPalette.palette(for: story.theme)
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Text(story.badge.text(for: profile.language))
-                                    .font(AppTypography.telemetry(size: 11).weight(.semibold))
-                                    .foregroundStyle(pal.windowSignal)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.white.opacity(0.10), in: Capsule())
-
-                                Spacer()
-
-                                Image(systemName: "lock.open.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(pal.windowSignal)
-                            }
-
-                            Text(story.title.text(for: profile.language))
-                                .font(.system(.headline, design: .serif))
-                                .foregroundStyle(.white)
-
-                            Text(story.synopsis.text(for: profile.language))
-                                .font(.footnote)
-                                .foregroundStyle(.white.opacity(0.84))
-                                .lineSpacing(3)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(tr ? "HİKÂYELER · \(paidStories.count) YENİ HAT" : "STORIES · \(paidStories.count) LINES")
+                                .font(AppTypography.telemetry(size: 10.5).weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.65))
+                            Spacer()
+                            Text(tr ? "Kaydır →" : "Swipe →")
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(warmGold.opacity(0.85))
                         }
-                        .padding(14)
-                        .background(
-                            (reduceTransparency ? pal.windowTop : pal.windowTop.opacity(0.78)),
-                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(pal.windowSignal.opacity(0.35), lineWidth: 1)
-                        )
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(paidStories) { story in
+                                    let pal = StoryPalette.palette(for: story.theme)
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        HStack(spacing: 8) {
+                                            Text(story.badge.text(for: profile.language))
+                                                .font(AppTypography.telemetry(size: 10.5).weight(.semibold))
+                                                .foregroundStyle(pal.windowSignal)
+                                                .padding(.horizontal, 8)
+                                                .padding(.vertical, 3)
+                                                .background(Color.white.opacity(0.10), in: Capsule())
+
+                                            Spacer()
+
+                                            Image(systemName: story.isComingSoon ? "sparkles" : "lock.open.fill")
+                                                .font(.caption)
+                                                .foregroundStyle(pal.windowSignal)
+                                        }
+
+                                        Text(story.title.text(for: profile.language))
+                                            .font(.system(.headline, design: .serif))
+                                            .foregroundStyle(.white)
+                                            .lineLimit(1)
+
+                                        Text(story.synopsis.text(for: profile.language))
+                                            .font(.caption)
+                                            .foregroundStyle(.white.opacity(0.84))
+                                            .lineSpacing(2.5)
+                                            .lineLimit(3)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .frame(width: 242, alignment: .topLeading)
+                                    .frame(minHeight: 132)
+                                    .padding(14)
+                                    .background(
+                                        (reduceTransparency ? pal.windowTop : pal.windowTop.opacity(0.82)),
+                                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                            .strokeBorder(pal.windowSignal.opacity(0.38), lineWidth: 1)
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 20)
+                        }
+                        .padding(.horizontal, -20)
                     }
 
                     VStack(spacing: 12) {
@@ -208,71 +210,90 @@ struct AllAccessPaywallSheetView: View {
                     .padding(14)
                     .background(
                         cardBg.opacity(reduceTransparency ? 1 : 0.72),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
                             .strokeBorder(.white.opacity(0.16), lineWidth: 1)
                     )
-
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 20)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 10) {
                     if let msg = profile.monetization.statusMessage {
                         Text(msg)
                             .font(.caption)
                             .foregroundStyle(warmGold)
+                            .multilineTextAlignment(.center)
                     }
 
-                    VStack(spacing: 10) {
-                        Button {
-                            Task {
-                                if await profile.monetization.purchaseAllAccess(language: profile.language) == true {
-                                    profile.applyAllAccessUnlock()
-                                    dismiss()
-                                }
+                    Button {
+                        Task {
+                            if await profile.monetization.purchaseAllAccess(language: profile.language) == true {
+                                profile.applyAllAccessUnlock()
+                                dismiss()
                             }
-                        } label: {
-                            HStack(spacing: 8) {
-                                if profile.monetization.isPurchaseInProgress == true {
-                                    ProgressView().tint(.black)
-                                }
-                                Text(tr ? "Tam Erişimi Aç · \(priceLabel)" : "Unlock All-Access · \(priceLabel)")
-                                    .fontWeight(.semibold)
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if profile.monetization.isPurchaseInProgress == true {
+                                ProgressView().tint(.black)
                             }
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(warmGold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            Text(tr ? "Tam Erişimi Aç · \(priceLabel)" : "Unlock All-Access · \(priceLabel)")
+                                .font(AppTypography.action(size: 15, weight: .bold))
+                        }
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(warmGold, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .strokeBorder(.white.opacity(0.45), lineWidth: 1)
+                        )
+                        .shadow(color: .black.opacity(0.24), radius: 8, y: 4)
+                    }
+                    .buttonStyle(LiquidSpringButtonStyle())
+
+                    Button {
+                        Task {
+                            if await profile.monetization.restorePurchases(language: profile.language) == true {
+                                profile.applyAllAccessUnlock()
+                                dismiss()
+                            }
+                        }
+                    } label: {
+                        Text(tr ? "Satın Alımı Geri Yükle" : "Restore Purchases")
+                            .font(AppTypography.action(size: 13.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.90))
+                            .frame(maxWidth: .infinity, minHeight: 42)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(.white.opacity(0.08))
+                            )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(.white.opacity(0.42), lineWidth: 1)
+                                    .strokeBorder(.white.opacity(0.22), lineWidth: 1)
                             )
-                            .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
-                        }
-                        .buttonStyle(LiquidSpringButtonStyle())
-
-                        Button {
-                            Task {
-                                if await profile.monetization.restorePurchases(language: profile.language) == true {
-                                    profile.applyAllAccessUnlock()
-                                    dismiss()
-                                }
-                            }
-                        } label: {
-                            Text(tr ? "Satın Alımı Geri Yükle" : "Restore Purchases")
-                                .font(AppTypography.action(size: 14, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.92))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(.white.opacity(0.07))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(.white.opacity(0.24), lineWidth: 1)
-                                )
-                        }
-                        .buttonStyle(LiquidSpringButtonStyle())
+                    }
+                    .buttonStyle(LiquidSpringButtonStyle())
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
+                .background {
+                    if reduceTransparency {
+                        surface
+                    } else {
+                        Rectangle()
+                            .fill(.ultraThinMaterial)
+                            .overlay(surface.opacity(0.68))
                     }
                 }
-                .padding(20)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(.white.opacity(0.14)).frame(height: 0.5)
+                }
             }
             .background(surface.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)

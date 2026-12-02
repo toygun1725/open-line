@@ -41,7 +41,7 @@ final class SoundEngine {
 
     func playIncomingMessage(theme: StoryThemeID = .warmRose, glitchLevel: Int = 0) {
         switch theme {
-        case .warmRose:
+        case .warmRose, .gildedBurgundy:
             let now = Date()
             if now.timeIntervalSince(lastWarmRoseIncomingAt) > 6.0 {
                 warmRoseIncomingBurstCount = 0
@@ -53,7 +53,7 @@ final class SoundEngine {
             let chosen = playerPools[preferred] != nil ? preferred : (playerPools["drop_002"] != nil ? "drop_002" : "click1")
             lastIncomingByTheme[theme] = chosen
             play(name: chosen, volume: 0.42)
-        case .iceBlue:
+        case .iceBlue, .hospitalTeal, .terminalEmerald:
             let candidates = ["select_002", "select_004", "tick_001"]
             let available = candidates.filter { playerPools[$0] != nil }
             let poolNames = available.isEmpty ? ["click1", "rollover1"] : available

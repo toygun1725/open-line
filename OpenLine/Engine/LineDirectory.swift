@@ -21,6 +21,10 @@ final class PlayerProfile {
     var wallpaper: HomeWallpaper { didSet { persist() } }
     private(set) var unlockedWallpapers: Set<HomeWallpaper>
     private(set) var mutedStoryIDs: Set<String>
+    private(set) var interestStoryIDs: Set<String>
+    private(set) var discoveredStoryCount: Int
+    private(set) var allStoriesRevealed: Bool
+    private(set) var lastActiveStoryID: String?
     private(set) var isAllAccessUnlocked: Bool
     var showPaywallSheet = false
     var isWatchingWallpaperAd = false
@@ -47,7 +51,14 @@ final class PlayerProfile {
         unlockedWallpapers = unlockedSet
         wallpaper = loadedWallpaper
         mutedStoryIDs = Set(saved?.mutedStoryIDs ?? [])
-        isAllAccessUnlocked = saved?.isAllAccessUnlocked ?? false
+        interestStoryIDs = Set(saved?.interestStoryIDs ?? [])
+        let unlockedAll = saved?.isAllAccessUnlocked ?? false
+        isAllAccessUnlocked = unlockedAll
+        allStoriesRevealed = (saved?.allStoriesRevealed ?? false) || unlockedAll
+        discoveredStoryCount = allStoriesRevealed
+            ? max(1, catalog.stories.count)
+            : max(1, min(catalog.stories.count, saved?.discoveredStoryCount ?? 1))
+        lastActiveStoryID = saved?.activeStoryID
         sound?.isMuted = isMuted
         haptics?.isMuted = isHapticsMuted
     }
@@ -66,6 +77,40 @@ final class PlayerProfile {
         } else {
             mutedStoryIDs.insert(storyID)
         }
+        persist()
+    }
+
+    func isInterestedInStory(_ storyID: String) -> Bool {
+        interestStoryIDs.contains(storyID)
+    }
+
+    func toggleStoryInterest(_ storyID: String) {
+        if interestStoryIDs.contains(storyID) {
+            interestStoryIDs.remove(storyID)
+        } else {
+            interestStoryIDs.insert(storyID)
+        }
+        persist()
+    }
+
+    func syncDiscoveredStoryCount(minimum: Int) {
+        let clamped = max(1, min(max(1, catalog.stories.count), minimum))
+        if clamped > discoveredStoryCount {
+            discoveredStoryCount = clamped
+            persist()
+        }
+    }
+
+    func markAllStoriesRevealed() {
+        guard !allStoriesRevealed else { return }
+        allStoriesRevealed = true
+        discoveredStoryCount = max(discoveredStoryCount, max(1, catalog.stories.count))
+        persist()
+    }
+
+    func setLastActiveStory(_ storyID: String) {
+        guard lastActiveStoryID != storyID else { return }
+        lastActiveStoryID = storyID
         persist()
     }
 
@@ -116,17 +161,22 @@ final class PlayerProfile {
 
     func applyAllAccessUnlock() {
         isAllAccessUnlocked = true
+        allStoriesRevealed = true
+        discoveredStoryCount = max(discoveredStoryCount, max(1, catalog.stories.count))
         showPaywallSheet = false
         persist()
     }
 
     private func persist() {
-        store.savePreferences(AppPreferences(activeStoryID: catalog.defaultStoryId, language: language,
+        store.savePreferences(AppPreferences(activeStoryID: lastActiveStoryID ?? catalog.defaultStoryId, language: language,
             fontStyle: fontStyle, replyFontStyle: replyFontStyle, chatTextSize: chatTextSize, isMuted: isMuted,
             isAmbienceMuted: true, isHapticsMuted: isHapticsMuted,
             isAllAccessUnlocked: isAllAccessUnlocked, wallpaper: wallpaper,
             unlockedWallpapers: Array(unlockedWallpapers),
-            mutedStoryIDs: Array(mutedStoryIDs).sorted()))
+            mutedStoryIDs: Array(mutedStoryIDs).sorted(),
+            interestStoryIDs: Array(interestStoryIDs).sorted(),
+            discoveredStoryCount: discoveredStoryCount,
+            allStoriesRevealed: allStoriesRevealed))
     }
 }
 
@@ -138,7 +188,33 @@ final class LineDirectory {
     let notifications: NotificationCoordinator
     private(set) var conversation: StoryEngine?
     var expandedID: String?
+    var comingSoonAlertStory: StoryCatalogEntry?
+    private(set) var discoveryBannerStory: StoryCatalogEntry?
+    private(set) var hasUnseenDiscoveryBadge = false
+    private var discoveryBannerTask: Task<Void, Never>?
+    private let devicesEnabled: Bool
     private var requestedAccessFor: String?
+
+    var visibleLines: [StoryEngine] {
+        let discovered: [StoryEngine]
+        if profile.allStoriesRevealed {
+            discovered = lines
+        } else {
+            let count = max(1, min(lines.count, profile.discoveredStoryCount))
+            discovered = Array(lines.prefix(count))
+        }
+        let activeID = profile.lastActiveStoryID
+        return discovered.sorted { lhs, rhs in
+            let lPlaying = lhs.hasStarted && !lhs.activeStory.isComingSoon
+            let rPlaying = rhs.hasStarted && !rhs.activeStory.isComingSoon
+            if lPlaying != rPlaying { return lPlaying }
+            if lPlaying && rPlaying {
+                if lhs.activeStory.id == activeID { return true }
+                if rhs.activeStory.id == activeID { return false }
+            }
+            return false
+        }
+    }
 
     init(loader: StoryLoader = StoryLoader(), store: SaveStore = SaveStore(),
          notifications: NotificationCoordinator = NotificationCoordinator(), devicesEnabled: Bool = true,
@@ -150,17 +226,93 @@ final class LineDirectory {
             reward: reward ?? { await commerce.watchRewardedAd() })
         profile = player
         self.notifications = notifications
+        self.devicesEnabled = devicesEnabled
         let activities = devicesEnabled ? LiveActivityManager() : nil
         lines = try catalog.stories.map { entry in
-            StoryEngine(entry: entry, story: try loader.loadStory(folder: entry.folder),
+            let loaded = entry.isComingSoon
+                ? StoryLoader.placeholderStory(for: entry)
+                : try loader.loadStory(folder: entry.folder)
+            return StoryEngine(entry: entry, story: loaded,
                 profile: player, store: store, activities: activities, ticking: devicesEnabled)
         }
         for line in lines {
             line.onScheduleChange = { [weak self] in self?.scheduleNotifications() }
+            line.onDiscoveryCheck = { [weak self] in self?.refreshDiscovery(notifyInChat: true) }
+        }
+        refreshDiscovery(notifyInChat: false)
+    }
+
+    func refreshDiscovery(notifyInChat: Bool) {
+        let wasAllRevealed = profile.allStoriesRevealed
+        let previousCount = profile.discoveredStoryCount
+        let completedAny = lines.contains {
+            !$0.activeStory.isComingSoon && (!$0.unlockedEndings.isEmpty || $0.visibleEnding != nil)
+        }
+        if completedAny {
+            profile.markAllStoriesRevealed()
+        }
+        let reachedDelays = lines.reduce(0) { sum, line in
+            sum + line.visibleEvents.filter {
+                if case .delayStart = $0.kind { return true }
+                return false
+            }.count
+        }
+        profile.syncDiscoveredStoryCount(minimum: 1 + reachedDelays)
+
+        if notifyInChat, conversation != nil, !wasAllRevealed, profile.discoveredStoryCount > previousCount {
+            let newIndex = max(0, min(lines.count - 1, profile.discoveredStoryCount - 1))
+            let newlyUnlocked = lines[newIndex].activeStory
+            hasUnseenDiscoveryBadge = true
+            scheduleDiscoveryBanner(for: newlyUnlocked)
+        }
+    }
+
+    private func scheduleDiscoveryBanner(for story: StoryCatalogEntry) {
+        discoveryBannerTask?.cancel()
+        guard devicesEnabled else {
+            discoveryBannerStory = story
+            return
+        }
+        discoveryBannerTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(1600))
+            guard let self, !Task.isCancelled, self.conversation != nil else { return }
+            self.discoveryBannerStory = story
+            self.profile.sound?.playIncomingMessage(theme: story.theme, glitchLevel: 0)
+            self.profile.haptics?.triggerIncomingMessage(theme: story.theme)
+            try? await Task.sleep(for: .milliseconds(5200))
+            guard !Task.isCancelled else { return }
+            if self.discoveryBannerStory?.id == story.id {
+                self.discoveryBannerStory = nil
+            }
+        }
+    }
+
+    func dismissDiscoveryBanner() {
+        discoveryBannerTask?.cancel()
+        discoveryBannerTask = nil
+        discoveryBannerStory = nil
+    }
+
+    func openDiscoveryBanner() {
+        let story = discoveryBannerStory
+        dismissDiscoveryBanner()
+        if let story,
+           let line = lines.first(where: { $0.activeStory.id == story.id }),
+           !story.isComingSoon,
+           story.isFree || profile.isAllAccessUnlocked {
+            hasUnseenDiscoveryBadge = false
+            open(line)
+        } else {
+            home(playSound: true)
         }
     }
 
     func open(_ line: StoryEngine) {
+        if line.activeStory.isComingSoon {
+            comingSoonAlertStory = line.activeStory
+            profile.haptics?.selectionTick()
+            return
+        }
         guard line.activeStory.isFree || profile.isAllAccessUnlocked else {
             requestedAccessFor = line.activeStory.id
             profile.showPaywallSheet = true
@@ -169,6 +321,7 @@ final class LineDirectory {
         let alreadyOpen = conversation?.activeStory.id == line.activeStory.id
         let firstConnection = !lines.contains(where: { $0.hasStarted })
         line.connect()
+        profile.setLastActiveStory(line.activeStory.id)
         conversation = line
         expandedID = nil
         if !alreadyOpen {
@@ -181,6 +334,8 @@ final class LineDirectory {
 
     func home(playSound: Bool = true) {
         let hadConversation = conversation != nil
+        dismissDiscoveryBanner()
+        hasUnseenDiscoveryBadge = false
         conversation = nil
         expandedID = nil
         if playSound && hadConversation {
@@ -226,7 +381,7 @@ final class LineDirectory {
     }
 
     func scheduleNotifications(now: Date = Date()) {
-        let plans = lines.filter { $0.hasStarted && !profile.isStoryMuted($0.activeStory.id) }.map { line in
+        let plans = lines.filter { $0.hasStarted && !$0.activeStory.isComingSoon && !profile.isStoryMuted($0.activeStory.id) }.map { line in
             NotificationCoordinator.buildPlan(from: line.timeline, language: profile.language,
                 senderName: line.activeStory.senderName.text(for: profile.language), now: now,
                 storyID: line.activeStory.id, sessionID: line.sessionID,

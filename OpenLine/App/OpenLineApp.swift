@@ -92,6 +92,7 @@ private struct OpenLineRoot: View {
     let directory: LineDirectory
     @State private var settings = false
     @State private var wallpapers = false
+    @State private var lineInfo = false
     @State private var pendingPaywall = false
     @State private var swipeBackOffset: CGFloat = 0
     @State private var isSwipingBack = false
@@ -117,8 +118,10 @@ private struct OpenLineRoot: View {
                     if let line = directory.conversation {
                         ChronoChassisView(
                             engine: line,
-                            canRead: !settings && !wallpapers && !profile.showPaywallSheet && !isSwipingBack,
+                            canRead: !settings && !wallpapers && !lineInfo && !profile.showPaywallSheet && !isSwipingBack,
                             isNight: isNight,
+                            hasNewLineBadge: directory.hasUnseenDiscoveryBadge,
+                            onTapInfo: { lineInfo = true },
                             onHome: closeChat,
                             onSettings: { settings = true }
                         )
@@ -159,10 +162,39 @@ private struct OpenLineRoot: View {
                                 }
                         )
                     }
+
+                    if hasChat, let bannerStory = directory.discoveryBannerStory {
+                        VStack {
+                            DiscoveryBannerView(
+                                story: bannerStory,
+                                language: profile.language,
+                                onTap: {
+                                    withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.40, dampingFraction: 0.94)) {
+                                        swipeBackOffset = 0
+                                        directory.openDiscoveryBanner()
+                                    }
+                                },
+                                onDismiss: {
+                                    withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.34, dampingFraction: 0.9)) {
+                                        directory.dismissDiscoveryBanner()
+                                    }
+                                }
+                            )
+                            .padding(.horizontal, 14)
+                            .padding(.top, 6)
+                            Spacer()
+                        }
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .zIndex(3)
+                    }
                 }
                 .animation(
                     reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.42, dampingFraction: 0.94),
                     value: directory.conversation?.activeStory.id
+                )
+                .animation(
+                    reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.38, dampingFraction: 0.86),
+                    value: directory.discoveryBannerStory?.id
                 )
                 .preferredColorScheme(hasChat && !isNight ? .light : .dark)
                 .onChange(of: directory.conversation?.activeStory.id) { _, _ in
@@ -203,6 +235,19 @@ private struct OpenLineRoot: View {
                 onResetActiveLine: resetHandler(for: targetLine)
             )
         }
+        .sheet(isPresented: $lineInfo) {
+            if let line = directory.conversation {
+                LineInfoSheetView(
+                    engine: line,
+                    isMuted: profile.isStoryMuted(line.activeStory.id),
+                    onToggleMute: { directory.toggleMute(for: line) },
+                    onReset: {
+                        lineInfo = false
+                        directory.reset(line)
+                    }
+                )
+            }
+        }
         .sheet(isPresented: $profile.showPaywallSheet, onDismiss: directory.finishPaywall) {
             AllAccessPaywallSheetView(profile: profile)
         }
@@ -224,5 +269,79 @@ private struct OpenLineRoot: View {
             directory.home()
             directory.scheduleNotifications()
         }
+    }
+}
+
+private struct DiscoveryBannerView: View {
+    let story: StoryCatalogEntry
+    let language: AppLanguage
+    let onTap: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let tr = language == .tr
+        let isComingSoon = story.isComingSoon
+        let displayName = isComingSoon ? story.title.text(for: language) : story.senderName.text(for: language)
+        let kicker = isComingSoon
+            ? (tr ? "Yeni hat · Yakında" : "New line · Coming soon")
+            : (tr ? "Yeni mesajın var" : "New message")
+        let previewText = isComingSoon
+            ? story.synopsis.text(for: language)
+            : story.invitation.text(for: language)
+        let pal = StoryPalette.palette(for: story.theme)
+        let avatarTop = pal.keyChosenTop
+        let avatarBottom = pal.keyChosenBottom
+
+        Button(action: onTap) {
+            HStack(alignment: .center, spacing: 11) {
+                Text(String(displayName.prefix(1)))
+                    .font(.system(size: 19, weight: .semibold, design: .serif).italic())
+                    .foregroundStyle(.white.opacity(0.94))
+                    .frame(width: 38, height: 38)
+                    .background(
+                        LinearGradient(colors: [avatarTop, avatarBottom], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: Circle()
+                    )
+                    .overlay(Circle().stroke(.white.opacity(0.24), lineWidth: 1))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(displayName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(kicker)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(isComingSoon ? Color(red: 0.80, green: 0.87, blue: 0.94) : Color(red: 0.96, green: 0.72, blue: 0.76))
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(tr ? "şimdi" : "now")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                    Text(previewText)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.84))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Color(red: 0.08, green: 0.12, blue: 0.17).opacity(0.76), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.white.opacity(0.22), lineWidth: 1))
+            .shadow(color: .black.opacity(0.36), radius: 18, y: 8)
+        }
+        .buttonStyle(.plain)
+        .gesture(
+            DragGesture(minimumDistance: 12)
+                .onEnded { value in
+                    if value.translation.height < -18 {
+                        onDismiss()
+                    }
+                }
+        )
+        .accessibilityLabel("\(displayName). \(kicker). \(previewText)")
     }
 }

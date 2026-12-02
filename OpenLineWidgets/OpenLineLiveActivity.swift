@@ -27,6 +27,42 @@ private struct WidgetStoryPalette {
                 diAccent: Color(red: 0.992, green: 0.643, blue: 0.686),    // #FDA4AF
                 critCrimson: Color(red: 1.000, green: 0.690, blue: 0.659)
             )
+        case "gilded_burgundy":
+            return WidgetStoryPalette(
+                platterTint: Color(red: 0.235, green: 0.110, blue: 0.141),
+                ink: Color(red: 1.000, green: 0.976, blue: 0.945),
+                mutedInk: Color(red: 0.894, green: 0.835, blue: 0.788),
+                accent: Color(red: 0.941, green: 0.808, blue: 0.588),
+                pillBg: Color(red: 0.345, green: 0.173, blue: 0.212),
+                track: Color(red: 0.431, green: 0.259, blue: 0.286),
+                porcelain: Color(red: 1.000, green: 0.976, blue: 0.945),
+                diAccent: Color(red: 0.969, green: 0.839, blue: 0.616),
+                critCrimson: Color(red: 1.000, green: 0.690, blue: 0.659)
+            )
+        case "hospital_teal":
+            return WidgetStoryPalette(
+                platterTint: Color(red: 0.082, green: 0.212, blue: 0.227),
+                ink: Color(red: 0.953, green: 0.996, blue: 0.992),
+                mutedInk: Color(red: 0.788, green: 0.894, blue: 0.886),
+                accent: Color(red: 0.510, green: 0.890, blue: 0.835),
+                pillBg: Color(red: 0.145, green: 0.322, blue: 0.337),
+                track: Color(red: 0.224, green: 0.408, blue: 0.420),
+                porcelain: Color(red: 0.953, green: 0.996, blue: 0.992),
+                diAccent: Color(red: 0.494, green: 0.890, blue: 0.835),
+                critCrimson: Color(red: 1.000, green: 0.690, blue: 0.659)
+            )
+        case "terminal_emerald":
+            return WidgetStoryPalette(
+                platterTint: Color(red: 0.078, green: 0.173, blue: 0.129),
+                ink: Color(red: 0.953, green: 0.996, blue: 0.973),
+                mutedInk: Color(red: 0.784, green: 0.894, blue: 0.831),
+                accent: Color(red: 0.431, green: 0.906, blue: 0.647),
+                pillBg: Color(red: 0.141, green: 0.282, blue: 0.212),
+                track: Color(red: 0.216, green: 0.369, blue: 0.294),
+                porcelain: Color(red: 0.953, green: 0.996, blue: 0.973),
+                diAccent: Color(red: 0.431, green: 0.906, blue: 0.647),
+                critCrimson: Color(red: 1.000, green: 0.690, blue: 0.659)
+            )
         default: // "ice_blue"
             return WidgetStoryPalette(
                 platterTint: Color(red: 0.086, green: 0.169, blue: 0.239), // #162B3D

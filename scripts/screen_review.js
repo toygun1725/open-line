@@ -66,7 +66,8 @@ function reviewScreens() {
     expanded = active = modal = renderedRun = renderedLine = renderedModal = null;
     resumeReading = true;
     const table = entries.find((s) => s.isFree).id;
-    const ridge = entries.find((s) => !s.isFree).id;
+    const ridge = entries.find((s) => !s.isFree)?.id ?? table;
+    const playableAlt = entries.find((s) => !s.isFree && !s.comingSoon)?.id ?? table;
     if (pageID === "lock") {
       setScene("lock");
     } else {
@@ -75,7 +76,7 @@ function reviewScreens() {
       if (pageID === "wallpapers") modal = "wallpapers";
       if (pageID === "access") modal = "purchase";
       if (scenes.find((s) => s[1] === pageID)[0] === "Konuşmalar" || pageID === "ad") {
-        active = pageID.startsWith("ridge") ? ridge : table;
+        active = pageID.startsWith("ridge") ? playableAlt : table;
         state.paid = active === ridge;
         const run = newRun(active, frozenTime);
         state.runs[active] = run;

@@ -38,6 +38,18 @@ def load_story_bundle() -> dict:
     stories: dict[str, dict] = {}
     for entry in catalog.get("stories", []):
         sid = entry["id"]
+        if entry.get("comingSoon"):
+            stories[sid] = {
+                "manifest": {
+                    "storyId": sid,
+                    "version": "0.0.0",
+                    "startNodeId": "",
+                    "checkpoints": [],
+                    "variables": {entry["metricVar"]: {"type": "int", "default": 100}},
+                },
+                "nodes": {},
+            }
+            continue
         folder = STORY_DIR / entry["folder"]
         with (folder / "manifest.json").open("r", encoding="utf-8") as f:
             manifest = json.load(f)

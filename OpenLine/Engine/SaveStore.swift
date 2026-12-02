@@ -13,6 +13,9 @@ struct AppPreferences: Codable {
     var wallpaper: HomeWallpaper? = nil
     var unlockedWallpapers: [HomeWallpaper]? = nil
     var mutedStoryIDs: [String]? = nil
+    var interestStoryIDs: [String]? = nil
+    var discoveredStoryCount: Int? = nil
+    var allStoriesRevealed: Bool? = nil
 }
 
 final class SaveStore {

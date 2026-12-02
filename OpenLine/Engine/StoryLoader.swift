@@ -72,6 +72,17 @@ final class StoryLoader {
         throw StoryLoaderError.missingResource("\(subdirectory)/\(name).json")
     }
 
+    static func placeholderStory(for entry: StoryCatalogEntry) -> LoadedStory {
+        let manifest = StoryManifest(
+            storyId: entry.id,
+            version: "0.0.0",
+            startNodeId: "",
+            checkpoints: [],
+            variables: [entry.metricVar: VariableSpec(type: "int", default: .int(100), min: 0, max: 100)]
+        )
+        return LoadedStory(manifest: manifest, nodes: [:])
+    }
+
     static func interpolate(_ template: String, variables: [String: StoryValue]) -> String {
         var result = template
         for (key, value) in variables {

@@ -18,14 +18,15 @@ final class StoryEngineTests: XCTestCase {
         let root = tempDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let hub = try directory(root)
-        let table = hub.lines[0], ridge = hub.lines[1]
+        let table = hub.lines[0], upcoming = hub.lines[1]
         hub.expandedID = table.activeStory.id
         XCTAssertTrue(hub.lines.allSatisfy { !$0.hasStarted })
-        hub.open(ridge)
-        XCTAssertTrue(hub.profile.showPaywallSheet)
-        XCTAssertFalse(ridge.hasStarted)
-        hub.profile.showPaywallSheet = false
-        hub.finishPaywall()
+        XCTAssertTrue(upcoming.activeStory.isComingSoon)
+        hub.open(upcoming)
+        XCTAssertEqual(hub.comingSoonAlertStory?.id, upcoming.activeStory.id)
+        XCTAssertFalse(hub.profile.showPaywallSheet)
+        XCTAssertFalse(upcoming.hasStarted)
+        hub.comingSoonAlertStory = nil
         hub.open(table)
         let choice = try XCTUnwrap(table.timeline.last)
         table.selectChoice(eventID: choice.id, optionIndex: 1, now: choice.fireDate)
@@ -40,8 +41,9 @@ final class StoryEngineTests: XCTestCase {
         XCTAssertEqual(restored.lines[0].timeline.first(where: { $0.id == choice.id })?.chosenOptionIndex, 1)
         XCTAssertFalse(restored.lines[1].hasStarted)
         hub.profile.applyAllAccessUnlock()
-        hub.open(ridge)
-        XCTAssertTrue(ridge.hasStarted)
+        hub.open(upcoming)
+        XCTAssertFalse(upcoming.hasStarted)
+        XCTAssertEqual(hub.comingSoonAlertStory?.id, upcoming.activeStory.id)
         hub.route(storyID: table.activeStory.id, sessionID: table.sessionID)
         XCTAssertTrue(hub.conversation === table)
         hub.route(storyID: table.activeStory.id, sessionID: "expired")
@@ -390,5 +392,69 @@ final class StoryEngineTests: XCTestCase {
         reloaded.reset(reloaded.lines[0])
         XCTAssertFalse(reloaded.lines[0].hasStarted)
         XCTAssertTrue(reloaded.lines[0].timeline.isEmpty)
+    }
+
+    func testProgressiveStoryDiscoveryAndOrdering() throws {
+        let root = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let hub = try directory(root)
+
+        XCTAssertEqual(hub.lines.count, 5)
+        XCTAssertEqual(hub.visibleLines.map(\.activeStory.id), ["masa_7"])
+        XCTAssertFalse(hub.profile.allStoriesRevealed)
+
+        let table = hub.lines[0]
+        hub.open(table)
+
+        // First choice has no wait yet — still only Masa 7 visible.
+        let firstChoice = try XCTUnwrap(table.timeline.last)
+        table.selectChoice(eventID: firstChoice.id, optionIndex: 0, now: firstChoice.fireDate)
+        let secondChoice = try XCTUnwrap(table.timeline.last)
+        table.syncClock(now: secondChoice.fireDate)
+        XCTAssertEqual(hub.visibleLines.map(\.activeStory.id), ["masa_7"])
+
+        // Second choice leads into the 1st wait — reaching it while in chat reveals story #2 and shows banner/badge.
+        table.selectChoice(eventID: secondChoice.id, optionIndex: 0, now: secondChoice.fireDate)
+        let firstDelay = try XCTUnwrap(table.timeline.first {
+            if case .delayStart = $0.kind { return true }
+            return false
+        })
+        table.syncClock(now: firstDelay.fireDate)
+        XCTAssertEqual(hub.visibleLines.map(\.activeStory.id), ["masa_7", "tercuman"])
+        XCTAssertTrue(hub.hasUnseenDiscoveryBadge)
+        XCTAssertEqual(hub.discoveryBannerStory?.id, "tercuman")
+
+        // Returning home clears the in-chat badge and floating banner.
+        hub.home(playSound: false)
+        XCTAssertFalse(hub.hasUnseenDiscoveryBadge)
+        XCTAssertNil(hub.discoveryBannerStory)
+
+        let reloaded = try directory(root)
+        XCTAssertEqual(reloaded.visibleLines.map(\.activeStory.id), ["masa_7", "tercuman"])
+
+        // Resetting Masa 7 preserves already-discovered stories.
+        reloaded.reset(reloaded.lines[0])
+        XCTAssertEqual(reloaded.visibleLines.map(\.activeStory.id), ["masa_7", "tercuman"])
+
+        // Purchasing All-Access immediately reveals every story even before finishing Masa 7.
+        reloaded.profile.applyAllAccessUnlock()
+        XCTAssertTrue(reloaded.profile.allStoriesRevealed)
+        XCTAssertEqual(reloaded.visibleLines.count, reloaded.lines.count)
+
+        // Notify-me interest persists across reloads.
+        XCTAssertFalse(reloaded.profile.isInterestedInStory("tercuman"))
+        reloaded.profile.toggleStoryInterest("tercuman")
+        XCTAssertTrue(reloaded.profile.isInterestedInStory("tercuman"))
+        let interestReloaded = try directory(root)
+        XCTAssertTrue(interestReloaded.profile.isInterestedInStory("tercuman"))
+        XCTAssertEqual(Set(interestReloaded.lines.map(\.activeStory.theme)).count, 5)
+
+        // Completing Masa 7 as a free user also permanently reveals every story (including future additions).
+        let endRoot = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: endRoot) }
+        _ = seedEnding(endRoot, at: Date().addingTimeInterval(-60))
+        let finishedHub = try directory(endRoot)
+        XCTAssertTrue(finishedHub.profile.allStoriesRevealed)
+        XCTAssertEqual(finishedHub.visibleLines.count, finishedHub.lines.count)
     }
 }

@@ -5,6 +5,8 @@ struct ReceiverTimelineView: View {
     @Environment(\.scenePhase) private var phase
     @Bindable var engine: StoryEngine
     let canRead: Bool
+    var hasNewLineBadge = false
+    var onTapInfo: () -> Void = {}
     let onHome: () -> Void
     let onSettings: () -> Void
     var paletteOverride: StoryPalette? = nil
@@ -173,13 +175,17 @@ struct ReceiverTimelineView: View {
                     palette: palette,
                     theme: engine.activeStory.theme,
                     language: engine.language,
+                    senderName: engine.activeStory.senderName.text(for: engine.language),
                     storyTitle: engine.activeStory.title.text(for: engine.language),
+                    knowsSender: engine.hasPlayerReplied,
                     metricLabel: engine.activeStory.metricLabel.text(for: engine.language),
                     stageLabels: engine.activeStory.stageLabels.map { $0.text(for: engine.language) },
                     signalCode: engine.activeStory.signalCode,
                     currentStage: engine.activeStageIndex,
                     integrityPercent: engine.integrityPercent,
                     activeDelay: engine.activeDelayEvent,
+                    hasNewLineBadge: hasNewLineBadge,
+                    onTapInfo: onTapInfo,
                     onHome: onHome,
                     onTapSettings: onSettings
                 )
@@ -218,7 +224,10 @@ struct ReceiverTimelineView: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 if !hasPrev {
-                    Text(engine.activeStory.senderName.text(for: engine.language))
+                    let displaySender = engine.hasPlayerReplied
+                        ? engine.activeStory.senderName.text(for: engine.language)
+                        : (engine.language == .tr ? "Bilinmeyen Numara" : "Unknown Number")
+                    Text(displaySender)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.accent)
                         .padding(.leading, 2)
@@ -282,6 +291,7 @@ struct ReceiverTimelineView: View {
                 replyFontStyle: engine.profile.replyFontStyle,
                 palette: palette,
                 baseTextSize: engine.profile.chatTextSize.pointSize,
+                sentAt: event.fireDate,
                 onSelect: { optionIdx in
                     engine.selectChoice(eventID: event.id, optionIndex: optionIdx)
                 }
@@ -379,7 +389,6 @@ private struct ActiveDelayBannerView: View {
     let onOpenPaywall: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let tr = language == .tr
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
@@ -476,9 +485,8 @@ private struct ActiveDelayBannerView: View {
                 .disabled(isWatchingAd)
             }
         }
-        .padding(12)
-        .background(palette.plateTop.opacity(0.92), in: shape)
-        .overlay(shape.strokeBorder(palette.plateBorder, lineWidth: 1))
+        .padding(14)
+        .modifier(LiquidCardSurface(palette: palette, cornerRadius: 20))
         .padding(.top, 8)
     }
 }
