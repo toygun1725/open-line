@@ -770,6 +770,77 @@
               }
             }
           ]
+        },
+        {
+          "type": "message",
+          "text": {
+            "tr": "Adını bile bilmiyorum ama bugün bana Mert’ten çok yardımın dokundu. Bütün gün yanımda durduğun için gerçekten teşekkür ederim.",
+            "en": "I don't even know your name, and you helped me out more today than Sam ever would've. Seriously—thank you for sticking with me all day."
+          }
+        }
+      ],
+      "transition": {
+        "type": "choice",
+        "choiceKind": "standard",
+        "options": [
+          {
+            "id": "opt_farewell_good_luck",
+            "label": {
+              "tr": "Rica ederim dostum. Perşembe bol şans.",
+              "en": "Anytime, buddy. Good luck Thursday."
+            },
+            "target": "act3_farewell_luck"
+          },
+          {
+            "id": "opt_farewell_fun_day",
+            "label": {
+              "tr": "Asıl sen sağ ol, günüm şenlendi.",
+              "en": "Thank you—you made my whole day."
+            },
+            "target": "act3_farewell_fun"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act3_farewell_luck",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "Sağ ol. İyi ki o numarayı yanlış kaydetmişim. İyi geceler.",
+            "en": "Thanks. Honestly glad I saved that number wrong. Goodnight."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "ending_second_date" }
+    },
+    {
+      "id": "act3_farewell_fun",
+      "act": 3,
+      "items": [
+        {
+          "type": "message",
+          "text": {
+            "tr": "İyi bari, boşuna mesai yaptırmamışım. Perşembe yine sıkışırsam yazarım, iyi geceler dostum.",
+            "en": "Good, glad I didn't drag you through a full shift for nothing. Might text again Thursday if I panic—goodnight, buddy."
+          }
+        }
+      ],
+      "transition": { "type": "next", "target": "ending_second_date" }
+    },
+    {
+      "id": "ending_second_date",
+      "act": 3,
+      "items": [
+        {
+          "type": "system",
+          "severity": "success",
+          "text": {
+            "tr": "hat açık · perşembeye kadar",
+            "en": "line open · until thursday"
+          }
         }
       ],
       "transition": {

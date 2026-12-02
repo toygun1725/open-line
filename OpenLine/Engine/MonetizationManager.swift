@@ -5,12 +5,12 @@ import GoogleMobileAds
 import StoreKit
 #endif
 
-/// Native StoreKit 2 one-time All-Access ($0.99) manager & Rewarded Ad adapter for Act breaks.
+/// Native StoreKit 2 one-time All-Access ($4.99) manager & Rewarded Ad adapter for Act breaks.
 @MainActor
 @Observable
 final class MonetizationManager {
     private(set) var productID: String
-    private(set) var displayPrice: String = "$0.99"
+    private(set) var displayPrice: String = "$4.99"
     private(set) var isPurchaseInProgress: Bool = false
     private(set) var statusMessage: String?
 

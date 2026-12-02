@@ -13,7 +13,7 @@ struct EndingCardView: View {
     let palette: StoryPalette
     let isPaid: Bool
     let isWatchingAd: Bool
-    var priceDisplay: String = "$0.99"
+    var priceDisplay: String = "$4.99"
     var onOpenPaywall: () -> Void = {}
     let onHome: () -> Void
     let onRestart: () -> Void

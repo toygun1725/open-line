@@ -464,7 +464,7 @@ function chat() {
           ? '<button class="ending-upsell" data-action="paywall"><span class="ending-upsell-copy"><b>' +
             esc(tr("SIRADAKİ HAT · KUZEY SIRTI", "NEXT LINE · NORTH RIDGE")) + "</b><span>" +
             esc(tr("Kuzey Sırtı’nı ve Beklemesiz Tekrarı Aç", "Unlock North Ridge & Instant Replays")) +
-            '</span></span><span class="ending-upsell-price">$0.99</span></button>'
+            '</span></span><span class="ending-upsell-price">$4.99</span></button>'
           : "";
         return (
           '<section class="panel ending-card' + (meta?.isNegative ? " negative" : "") + '"><div class="ending-head"><span class="ending-badge">' +
@@ -542,7 +542,7 @@ function sheet() {
       inner += '<div class="access-unlocked">✓ ' + esc(tr("Tam Erişim Aktif", "All-Access Unlocked")) + "</div>";
     } else {
       inner += '<div class="access-actions">' +
-        btn("paywall", tr("Tam Erişimi Aç · $0.99", "Unlock All-Access · $0.99"), "access-link") +
+        btn("paywall", tr("Tam Erişimi Aç · $4.99", "Unlock All-Access · $4.99"), "access-link") +
         btn("restore", tr("Satın Alımı Geri Yükle", "Restore Purchases"), "alt") +
         (restoreNote ? '<p class="notice">' + esc(restoreNote) + "</p>" : "") +
         "</div>";
@@ -579,7 +579,7 @@ function sheet() {
       esc(tr("Abonelik yok; tek ödeme ile tüm güncellemeler senin.", "No recurring subscription; one-time unlock.")) +
       "</span></div></div>" +
       (restoreNote ? '<p class="notice">' + esc(restoreNote) + "</p>" : "") +
-      btn("buy", tr("Satın almayı canlandır · $0.99", "Simulate purchase · $0.99")) +
+      btn("buy", tr("Satın almayı canlandır · $4.99", "Simulate purchase · $4.99")) +
       btn("restore", tr("Satın Alımı Geri Yükle", "Restore Purchases"), "alt");
   } else if (modal === "wallpapers") {
     const wpNow = new Date(previewNow());
