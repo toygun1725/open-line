@@ -53,9 +53,10 @@ final class PlayerProfile {
         mutedStoryIDs = Set(saved?.mutedStoryIDs ?? [])
         interestStoryIDs = Set(saved?.interestStoryIDs ?? [])
         let unlockedAll = saved?.isAllAccessUnlocked ?? false
+        let revealedAll = (saved?.allStoriesRevealed ?? false) || unlockedAll
         isAllAccessUnlocked = unlockedAll
-        allStoriesRevealed = (saved?.allStoriesRevealed ?? false) || unlockedAll
-        discoveredStoryCount = allStoriesRevealed
+        allStoriesRevealed = revealedAll
+        discoveredStoryCount = revealedAll
             ? max(1, catalog.stories.count)
             : max(1, min(catalog.stories.count, saved?.discoveredStoryCount ?? 1))
         lastActiveStoryID = saved?.activeStoryID
