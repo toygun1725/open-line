@@ -12,7 +12,6 @@ struct NightInboxView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var hiddenDragOffset: CGFloat = 0
     @State private var swipedStoryID: String? = nil
-    @State private var suppressOpenUntil: Date = .distantPast
     @State private var resetCandidate: StoryEngine? = nil
     @State private var inboxScrollOffset: CGFloat = 0
 
@@ -304,7 +303,16 @@ struct NightInboxView: View {
                     isMuted: isMuted,
                     tr: tr,
                     swipedStoryID: $swipedStoryID,
-                    suppressOpenUntil: $suppressOpenUntil,
+                    onTapCard: {
+                        if swipedStoryID == story.id {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+                                swipedStoryID = nil
+                            }
+                        } else {
+                            swipedStoryID = nil
+                            directory.open(line)
+                        }
+                    },
                     onToggleMute: {
                         directory.toggleMute(for: line)
                     },
@@ -318,14 +326,12 @@ struct NightInboxView: View {
                         isMuted: isMuted,
                         isInterested: isInterested,
                         onExpand: {
-                            guard Date() >= suppressOpenUntil else { return }
                             swipedStoryID = nil
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                                 directory.expandedID = expanded ? nil : story.id
                             }
                         },
                         onOpen: {
-                            guard Date() >= suppressOpenUntil else { return }
                             if swipedStoryID == story.id {
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
                                     swipedStoryID = nil
@@ -435,24 +441,19 @@ private struct HourlyCityView: View {
     }
 }
 
-private struct SwipeDragState {
-    var isHorizontal = false
-    var dx: CGFloat = 0
-}
-
 private struct SwipeableInboxRow<Content: View>: View {
     let storyID: String
     let canSwipe: Bool
     let isMuted: Bool
     let tr: Bool
     @Binding var swipedStoryID: String?
-    @Binding var suppressOpenUntil: Date
+    let onTapCard: () -> Void
     let onToggleMute: () -> Void
     let onRequestReset: () -> Void
     @ViewBuilder let content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState private var dragState = SwipeDragState()
+    @State private var dragX: CGFloat = 0
 
     private let actionWidth: CGFloat = 156
 
@@ -461,8 +462,7 @@ private struct SwipeableInboxRow<Content: View>: View {
     private var currentOffset: CGFloat {
         guard canSwipe else { return 0 }
         let base = isOpen ? -actionWidth : 0
-        let dx = dragState.isHorizontal ? dragState.dx : 0
-        return min(0, max(-actionWidth - 20, base + dx))
+        return min(0, max(-actionWidth - 20, base + dragX))
     }
 
     private var revealedWidth: CGFloat {
@@ -470,108 +470,179 @@ private struct SwipeableInboxRow<Content: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            if canSwipe && revealedWidth > 2 {
-                HStack(spacing: 8) {
-                    Button {
-                        close()
-                        onToggleMute()
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: isMuted ? "bell.fill" : "bell.slash.fill")
-                                .font(.body.weight(.semibold))
-                            Text(tr ? (isMuted ? "Sesi Aç" : "Sessize Al") : (isMuted ? "Unmute" : "Mute"))
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(.white)
-                        .frame(width: 74)
-                        .frame(maxHeight: .infinity)
-                        .background(
-                            Color(red: 0.22, green: 0.26, blue: 0.34).opacity(0.92),
-                            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        close()
-                        onRequestReset()
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: "arrow.counterclockwise")
-                                .font(.body.weight(.semibold))
-                            Text(tr ? "Sıfırla" : "Reset")
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(.white)
-                        .frame(width: 74)
-                        .frame(maxHeight: .infinity)
-                        .background(
-                            Color(red: 0.84, green: 0.22, blue: 0.24).opacity(0.94),
-                            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-                .frame(width: actionWidth)
-                .opacity(min(1, Double(revealedWidth / 44)))
-            }
-
+        if !canSwipe {
             content()
-                .offset(x: currentOffset)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 12, coordinateSpace: .global)
-                        .updating($dragState) { value, state, _ in
-                            guard canSwipe else { return }
-                            let w = value.translation.width
-                            let h = value.translation.height
-                            if state.isHorizontal || (abs(w) > 10 && abs(w) > abs(h) * 1.15) {
-                                state = SwipeDragState(isHorizontal: true, dx: w)
+        } else {
+            ZStack(alignment: .trailing) {
+                if revealedWidth > 2 {
+                    HStack(spacing: 8) {
+                        Button {
+                            close()
+                            onToggleMute()
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: isMuted ? "bell.fill" : "bell.slash.fill")
+                                    .font(.body.weight(.semibold))
+                                Text(tr ? (isMuted ? "Sesi Aç" : "Sessize Al") : (isMuted ? "Unmute" : "Mute"))
+                                    .font(.caption2.weight(.semibold))
+                                    .lineLimit(1)
                             }
+                            .foregroundStyle(.white)
+                            .frame(width: 74)
+                            .frame(maxHeight: .infinity)
+                            .background(
+                                Color(red: 0.22, green: 0.26, blue: 0.34).opacity(0.92),
+                                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            )
                         }
-                        .onChanged { value in
-                            guard canSwipe else { return }
-                            let w = value.translation.width
-                            let h = value.translation.height
-                            if abs(w) > 10 && abs(w) > abs(h) * 1.15 {
-                                suppressOpenUntil = Date().addingTimeInterval(0.45)
+                        .buttonStyle(.plain)
+
+                        Button {
+                            close()
+                            onRequestReset()
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: "arrow.counterclockwise")
+                                    .font(.body.weight(.semibold))
+                                Text(tr ? "Sıfırla" : "Reset")
+                                    .font(.caption2.weight(.semibold))
+                                    .lineLimit(1)
                             }
+                            .foregroundStyle(.white)
+                            .frame(width: 74)
+                            .frame(maxHeight: .infinity)
+                            .background(
+                                Color(red: 0.84, green: 0.22, blue: 0.24).opacity(0.94),
+                                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            )
                         }
-                        .onEnded { value in
-                            guard canSwipe else { return }
-                            let w = value.translation.width
-                            let h = value.translation.height
-                            let predicted = value.predictedEndTranslation.width
-                            let isHorizontal = abs(w) > 14 && abs(w) > abs(h) * 1.10
-                            guard isHorizontal else { return }
-                            suppressOpenUntil = Date().addingTimeInterval(0.35)
-                            let shouldOpen: Bool
-                            if isOpen {
-                                shouldOpen = w < 36 && predicted < 80
-                            } else {
-                                shouldOpen = w < -44 || predicted < -90
+                        .buttonStyle(.plain)
+                    }
+                    .frame(width: actionWidth)
+                    .opacity(min(1, Double(revealedWidth / 44)))
+                }
+
+                content()
+                    .overlay(
+                        HorizontalSwipeOverlay(
+                            onTap: onTapCard,
+                            onPanChanged: { dx in
+                                dragX = dx
+                            },
+                            onPanEnded: { dx, velocityX in
+                                let shouldOpen: Bool
+                                if isOpen {
+                                    shouldOpen = dx < 38 && velocityX < 280
+                                } else {
+                                    shouldOpen = dx < -44 || velocityX < -280
+                                }
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+                                    dragX = 0
+                                    swipedStoryID = shouldOpen ? storyID : nil
+                                }
+                            },
+                            onPanCancelled: {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+                                    dragX = 0
+                                }
                             }
-                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
-                                swipedStoryID = shouldOpen ? storyID : (isOpen ? nil : swipedStoryID)
-                            }
-                        }
-                )
-        }
-        .clipped()
-        .accessibilityAction(named: tr ? (isMuted ? "Sesi Aç" : "Sessize Al") : (isMuted ? "Unmute" : "Mute")) {
-            if canSwipe { onToggleMute() }
-        }
-        .accessibilityAction(named: tr ? "Hikâyeyi Sıfırla" : "Reset Story") {
-            if canSwipe { onRequestReset() }
+                        )
+                    )
+                    .offset(x: currentOffset)
+            }
+            .clipped()
+            .accessibilityAction(named: tr ? (isMuted ? "Sesi Aç" : "Sessize Al") : (isMuted ? "Unmute" : "Mute")) {
+                onToggleMute()
+            }
+            .accessibilityAction(named: tr ? "Hikâyeyi Sıfırla" : "Reset Story") {
+                onRequestReset()
+            }
         }
     }
 
     private func close() {
         withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
+            dragX = 0
             if swipedStoryID == storyID {
                 swipedStoryID = nil
+            }
+        }
+    }
+}
+
+private struct HorizontalSwipeOverlay: UIViewRepresentable {
+    let onTap: () -> Void
+    let onPanChanged: (CGFloat) -> Void
+    let onPanEnded: (CGFloat, CGFloat) -> Void
+    let onPanCancelled: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onTap: onTap, onPanChanged: onPanChanged, onPanEnded: onPanEnded, onPanCancelled: onPanCancelled)
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isAccessibilityElement = false
+
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
+        pan.delegate = context.coordinator
+        pan.cancelsTouchesInView = true
+
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap))
+        tap.require(toFail: pan)
+
+        view.addGestureRecognizer(pan)
+        view.addGestureRecognizer(tap)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.onTap = onTap
+        context.coordinator.onPanChanged = onPanChanged
+        context.coordinator.onPanEnded = onPanEnded
+        context.coordinator.onPanCancelled = onPanCancelled
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var onTap: () -> Void
+        var onPanChanged: (CGFloat) -> Void
+        var onPanEnded: (CGFloat, CGFloat) -> Void
+        var onPanCancelled: () -> Void
+
+        init(onTap: @escaping () -> Void,
+             onPanChanged: @escaping (CGFloat) -> Void,
+             onPanEnded: @escaping (CGFloat, CGFloat) -> Void,
+             onPanCancelled: @escaping () -> Void) {
+            self.onTap = onTap
+            self.onPanChanged = onPanChanged
+            self.onPanEnded = onPanEnded
+            self.onPanCancelled = onPanCancelled
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y) * 1.25
+        }
+
+        @objc func handleTap() {
+            onTap()
+        }
+
+        @objc func handlePan(_ pan: UIPanGestureRecognizer) {
+            let refView = pan.view?.window ?? pan.view
+            let dx = pan.translation(in: refView).x
+            switch pan.state {
+            case .began, .changed:
+                onPanChanged(dx)
+            case .ended:
+                let vx = pan.velocity(in: refView).x
+                onPanEnded(dx, vx)
+            case .cancelled, .failed:
+                onPanCancelled()
+            default:
+                break
             }
         }
     }

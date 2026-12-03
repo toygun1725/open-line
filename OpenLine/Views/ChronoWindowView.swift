@@ -383,6 +383,7 @@ struct LineInfoSheetView: View {
     let onReset: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
+    @State private var contentHeight: CGFloat = 436
 
     var body: some View {
         let story = engine.activeStory
@@ -525,7 +526,20 @@ struct LineInfoSheetView: View {
                         .buttonStyle(LiquidSpringButtonStyle())
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 20)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: LineInfoSheetHeightKey.self, value: proxy.size.height)
+                    }
+                )
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onPreferenceChange(LineInfoSheetHeightKey.self) { height in
+                if height > 100, abs(height - contentHeight) > 1 {
+                    contentHeight = height
+                }
             }
             .background(surface.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
@@ -542,6 +556,7 @@ struct LineInfoSheetView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .presentationDetents([.height(min(max(340, contentHeight + 68), 720)), .large])
         .presentationDragIndicator(.visible)
         .confirmationDialog(
             tr ? "Hikâyeyi sıfırla?" : "Reset story?",
@@ -557,5 +572,12 @@ struct LineInfoSheetView: View {
                 ? "Bu sohbetteki ilerlemen silinecek ve hikâye baştan başlayacak."
                 : "Your progress in this chat will be cleared and the story will start over.")
         }
+    }
+}
+
+private struct LineInfoSheetHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
