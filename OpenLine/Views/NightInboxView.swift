@@ -12,6 +12,7 @@ struct NightInboxView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var hiddenDragOffset: CGFloat = 0
     @State private var swipedStoryID: String? = nil
+    @State private var suppressOpenUntil: Date = .distantPast
     @State private var resetCandidate: StoryEngine? = nil
     @State private var inboxScrollOffset: CGFloat = 0
 
@@ -197,7 +198,7 @@ struct NightInboxView: View {
                     .offset(y: max(0, dragOffset))
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .simultaneousGesture(
-                        DragGesture(minimumDistance: 24)
+                        DragGesture(minimumDistance: 24, coordinateSpace: .global)
                             .onChanged { value in
                                 guard inboxScrollOffset >= -8 else { return }
                                 if value.translation.height > 12,
@@ -303,6 +304,7 @@ struct NightInboxView: View {
                     isMuted: isMuted,
                     tr: tr,
                     swipedStoryID: $swipedStoryID,
+                    suppressOpenUntil: $suppressOpenUntil,
                     onToggleMute: {
                         directory.toggleMute(for: line)
                     },
@@ -316,12 +318,14 @@ struct NightInboxView: View {
                         isMuted: isMuted,
                         isInterested: isInterested,
                         onExpand: {
+                            guard Date() >= suppressOpenUntil else { return }
                             swipedStoryID = nil
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                                 directory.expandedID = expanded ? nil : story.id
                             }
                         },
                         onOpen: {
+                            guard Date() >= suppressOpenUntil else { return }
                             if swipedStoryID == story.id {
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
                                     swipedStoryID = nil
@@ -431,18 +435,24 @@ private struct HourlyCityView: View {
     }
 }
 
+private struct SwipeDragState {
+    var isHorizontal = false
+    var dx: CGFloat = 0
+}
+
 private struct SwipeableInboxRow<Content: View>: View {
     let storyID: String
     let canSwipe: Bool
     let isMuted: Bool
     let tr: Bool
     @Binding var swipedStoryID: String?
+    @Binding var suppressOpenUntil: Date
     let onToggleMute: () -> Void
     let onRequestReset: () -> Void
     @ViewBuilder let content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dragX: CGFloat = 0
+    @GestureState private var dragState = SwipeDragState()
 
     private let actionWidth: CGFloat = 156
 
@@ -451,7 +461,8 @@ private struct SwipeableInboxRow<Content: View>: View {
     private var currentOffset: CGFloat {
         guard canSwipe else { return 0 }
         let base = isOpen ? -actionWidth : 0
-        return min(0, max(-actionWidth - 20, base + dragX))
+        let dx = dragState.isHorizontal ? dragState.dx : 0
+        return min(0, max(-actionWidth - 20, base + dx))
     }
 
     private var revealedWidth: CGFloat {
@@ -511,31 +522,38 @@ private struct SwipeableInboxRow<Content: View>: View {
             content()
                 .offset(x: currentOffset)
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 16)
+                    DragGesture(minimumDistance: 12, coordinateSpace: .global)
+                        .updating($dragState) { value, state, _ in
+                            guard canSwipe else { return }
+                            let w = value.translation.width
+                            let h = value.translation.height
+                            if state.isHorizontal || (abs(w) > 10 && abs(w) > abs(h) * 1.15) {
+                                state = SwipeDragState(isHorizontal: true, dx: w)
+                            }
+                        }
                         .onChanged { value in
                             guard canSwipe else { return }
-                            if abs(value.translation.width) > abs(value.translation.height) * 1.35 {
-                                dragX = value.translation.width
+                            let w = value.translation.width
+                            let h = value.translation.height
+                            if abs(w) > 10 && abs(w) > abs(h) * 1.15 {
+                                suppressOpenUntil = Date().addingTimeInterval(0.45)
                             }
                         }
                         .onEnded { value in
-                            guard canSwipe else {
-                                dragX = 0
-                                return
-                            }
-                            let isHorizontal = abs(value.translation.width) > abs(value.translation.height) * 1.25
+                            guard canSwipe else { return }
+                            let w = value.translation.width
+                            let h = value.translation.height
+                            let predicted = value.predictedEndTranslation.width
+                            let isHorizontal = abs(w) > 14 && abs(w) > abs(h) * 1.10
+                            guard isHorizontal else { return }
+                            suppressOpenUntil = Date().addingTimeInterval(0.35)
                             let shouldOpen: Bool
-                            if isHorizontal {
-                                if isOpen {
-                                    shouldOpen = value.translation.width < 44
-                                } else {
-                                    shouldOpen = value.translation.width < -52
-                                }
+                            if isOpen {
+                                shouldOpen = w < 36 && predicted < 80
                             } else {
-                                shouldOpen = isOpen
+                                shouldOpen = w < -44 || predicted < -90
                             }
                             withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
-                                dragX = 0
                                 swipedStoryID = shouldOpen ? storyID : (isOpen ? nil : swipedStoryID)
                             }
                         }
@@ -552,7 +570,6 @@ private struct SwipeableInboxRow<Content: View>: View {
 
     private func close() {
         withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85)) {
-            dragX = 0
             if swipedStoryID == storyID {
                 swipedStoryID = nil
             }
